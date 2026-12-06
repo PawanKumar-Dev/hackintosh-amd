@@ -416,6 +416,80 @@ dead for as long as it took to notice — it stayed down for **10+ minutes** on
 2026-12-06. The hardened daemon (`06-tools/mcode-wifi-daemon.sh`) recycles a
 running-but-stuck supplicant after 180 s without an IP.
 
+### 6.5 What the native driver actually does (2026-12-06, measured)
+
+The swap to the native Airport driver was installed on the internal SSD
+(`EFI/OC/Kexts` + `EFI/BOOT/Kexts` + `Kernel → Add`, vendor kexts dropped from
+`Kernel → Add` and parked in `/Library/Extensions.disabled`). The driver
+**loads** (`kmutil showloaded` → `io.github.zekri.RTL8188EAirport (0.9.10)`)
+but does not **attach**:
+
+| Event | Result |
+|---|---|
+| boot with the dongle already plugged | no driver log, no `wlan0`, no `Wi-Fi` service, the Wi-Fi toggle is greyed |
+| replug the dongle **after** the driver started (10:29) | `AirportItlwm::init` + `LogIdentifier:wlan0` — it worked |
+| reboot (10:34) | back to "no attach" |
+| replug again (10:38) | nothing; `ifconfig -l` = `lo0 gif0 stf0 XHC0 XHC96 en0 utun0…` |
+
+So the native driver needs the dongle to arrive *after* it has started, and
+even that did not reproduce. Facts established while investigating:
+
+- The kext is **not** in `/Library/Extensions` — it exists only as the
+  OpenCore injection, so there is no AuxKC double load to blame.
+- The firmware blob `rtl8188eufw.bin` (15262 B) is **embedded** in the kext
+  binary at offset 386128 — no separate firmware file is missing.
+- The matching personality `RTL8188EUSWrapper_Realtek`
+  (`idVendor 3034` / `idProduct 33145` / `bInterfaceNumber 0` /
+  `bConfigurationValue 1`) describes exactly this dongle.
+- macOS 15 `kmutil` has **no `uninstall` subcommand** — it is `kmutil unload
+  -b <bundle-id>` (stop the kext) and `kmutil rebuild` (rebuild the auxiliary
+  collection).
+
+Consequence: the internal SSD currently has **no working auto-connect Wi-Fi**,
+and the machine is unreachable over SSH while in that state. The proven path
+(the vendor driver + the hardened daemon) is still on the stick and can be
+restored on the internal SSD with `06-tools/mcode-revert-wifi.sh`, which
+restores the `config.plist.bak-nativewifi-*` backups the swap itself created.
+
+### 6.6 Working on the Mac while it has no network
+
+Three channels were set up on 2026-12-06 so the work can continue without SSH:
+
+- **Paste relay** — phone USB tethering gives the Mac internet (it sits
+  behind the phone's NAT, so SSH still fails), and `https://paste.rs` carries
+  scripts in and reports out. `06-tools/mcode-remote-diag.sh` is the
+  read-only diagnosis; `06-tools/mcode-up.sh` is the one-command runner.
+- **The USB stick** — its exFAT data partition (`/Volumes/MACOS-SETUP` on the
+  Mac, `E:` on the Lenovo) carries scripts in and reports out. Staged there
+  on 2026-12-06: `mcode-up.sh`, `mcode-revert-wifi.sh`,
+  `mcode-native-wifi-reload.sh`, `mcode-remote-diag.sh` (all LF, no BOM,
+  `bash -n` clean).
+- **`mcode-up.sh`** also mounts the internal SSD's ESP — it discovers the EFI
+  partition itself instead of assuming `disk0s1`, repairs the FAT if it is
+  dirty, and copies the newest `opencore-*.txt` log into the report, which is
+  the ground truth for what OpenCore actually loaded.
+
+### 6.7 Verification run (2026-12-06, from the Lenovo)
+
+`06-tools/verify-all.py` checked 86 conditions and found **0 failures**:
+
+- stick `EFI/BOOT` + `EFI/OC`: `-v` kept, no GPU boot-args, `nv_disable=1`
+  and `-nvoff` present, `nullmoth-remove` **not** in `NVRAM → Delete`,
+  `csr-active-config` 0x0A77 (baseline value), both resize-BAR quirks off,
+  `ScanPolicy 0`, `HideAuxiliary False`, vendor kexts injected, native kext
+  absent from `Kernel → Add` and from both `Kexts` folders;
+- the stick's live configs are **byte-identical** to the baseline copies on
+  the stick (`safe-baseline/`) and the Lenovo (`_work/safe-baseline/`);
+- the cached internal-SSD config (`_work/live/`, installed 10:07): the exact
+  GPU boot-args, `csr-active-config 0x0A43`, `NVRAM → Delete` =
+  `boot-args, ForceDisplayRotationInEFI, csr-active-config,
+  nullmoth-remove`, `ScanPolicy 0`, `HideAuxiliary True`, native kext in
+  `Kernel → Add` with no vendor kext, the "macOS 15 (internal SSD)" entry,
+  `SSDT-HPET.aml` disabled, `IONDRVSupport` block entry present.
+
+Not verifiable from the Lenovo while the Mac is dark: the live contents of the
+internal SSD's ESP, the driver log, and whether the dongle enumerates at all.
+
 ---
 
 ## 7. Repository
@@ -480,6 +554,7 @@ plutil -lint /tmp/efi/EFI/BOOT/config.plist
 
 | Item | State |
 |---|---|
+| **Wi-Fi auto-connect on the internal SSD** | **the open item.** The native Airport driver loads but never attaches when the dongle is plugged in before boot (see 6.5). The GPU and the Wi-Fi cannot both live on the internal SSD yet. Options: (a) revert the internal SSD to the vendor driver + the hardened daemon (proven, auto-joins with no prompt, but macOS's Wi-Fi menu stays greyed), (b) keep digging on the native driver's attach, (c) `chris1111/macOS-RTL-WIFI` 1.1.3 — remembers and auto-rejoins after a reboot, but keeps its own menu bar app and its notes flag a DHCP problem on RTL8188EU dongles |
 | `nvfbhidpi` / scaling | the display runs 1920x1080 @ 60 Hz; HiDPI modes not configured yet |
 | BAR1 ceiling | `nvAllocVram … REFUSED — BAR1 budget spent` — the firmware only offers a 64 MB BAR1. Enabling **Above 4G Decoding** + **Resizable BAR** in the BIOS would fix it. Cosmetic today, a performance limit under load |
 | 929 GB volume | the stick's `MACOS-SETUP` exFAT partition is to be reformatted as APFS — **deferred by the user's decision** so the macOS installer payload stays on the stick |

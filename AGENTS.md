@@ -132,11 +132,12 @@ The dongle is a Realtek RTL8188EUS, USB ID **0bda:8179**.
 - **Internal SSD** → native Airport kext `RTL8188EAirport.kext`
   (github.com/zexry619/RTL8188EAirport, v0.9.10, SHA-256
   `566f3186a9582eed0deb25ad048d7e2afb08e588f17c88389b7466142fab6428` for
-  the release archive). It is a real IO80211 provider, so macOS stores the
-  Wi-Fi password in the keychain and auto-joins — no status bar app, no
-  daemon, no password prompt. `RtWlanU.kext` / `RtWlanU1827.kext` must NOT be
-  in the EFI's `Kernel → Add` nor in `/Library/Extensions` while it is
-  installed: both loaded at once means device access conflicts.
+  the release archive). It is installed **only** as an OpenCore injection
+  (`EFI/OC/Kexts` + `Kernel → Add`); it is **not** in `/Library/Extensions`,
+  so there is no AuxKC copy and no double load.
+  `RtWlanU.kext` / `RtWlanU1827.kext` must NOT be in the EFI's
+  `Kernel → Add` nor in `/Library/Extensions` while it is installed: both
+  loaded at once means device access conflicts.
 - **USB stick** → keeps `RtWlanU.kext` + `RtWlanU1827.kext` in its own EFI on
   purpose: it is the fallback, and if the native driver misbehaves you boot
   the stick and still have Wi-Fi. Do not "clean up" the stick's kexts.
@@ -150,6 +151,55 @@ The dongle is a Realtek RTL8188EUS, USB ID **0bda:8179**.
   with the vendor driver, and `networksetup -setairportnetwork` fails with
   "All Wi-Fi network services are disabled". With the native kext, en1 becomes
   a real AirPort interface and macOS's Wi-Fi menu works.
+
+### Native driver status (verified 2026-12-06) — it does NOT attach at boot
+
+Facts, not guesses:
+
+- With the dongle plugged in **before** boot the driver never attaches: no
+  `wlan0`, no `Wi-Fi` network service, the Wi-Fi toggle stays greyed, and the
+  driver log is empty. Reproduced on every boot of the internal SSD config.
+- The driver attaches only when the dongle is re-plugged **after** the driver
+  has started (`AirportItlwm::init` + `LogIdentifier:wlan0`). That worked
+  once on 2026-12-06 at 10:29 and did **not** reproduce on a later replug, so
+  it is not a reliable procedure.
+- The kext is fine: the firmware blob `rtl8188eufw.bin` is **embedded** in the
+  kext binary (offset 386128, 15262 bytes) — no separate firmware file is
+  needed. The personality `RTL8188EUSWrapper_Realtek` matches
+  `idVendor 3034` / `idProduct 33145` / `bInterfaceNumber 0` /
+  `bConfigurationValue 1`, which is exactly this dongle.
+- macOS 15 `kmutil` has **no `uninstall` subcommand**. Use `kmutil unload -b
+  <bundle-id>` to stop a kext and `kmutil rebuild` to rebuild the auxiliary
+  collection. The bundle id is `io.github.zekri.RTL8188EAirport`.
+- Consequence: the internal SSD has **no working auto-connect Wi-Fi** right
+  now. The proven auto-connect path is still the vendor driver +
+  `mcode-wifi-daemon.sh` (wpa_supplicant + the saved profile, no prompt),
+  which the stick still has. Reverting is one script:
+  `06-tools/mcode-revert-wifi.sh` (restores the internal SSD's
+  `config.plist.bak-nativewifi-*`).
+
+### Working on the Mac while it has no network
+
+The Mac is reachable only over SSH (`10.103.143.113`), so when the dongle
+does not attach it is unreachable. Two channels that do not need SSH:
+
+- **Paste relay** — the Mac gets internet through the phone's USB tethering
+  (it sits behind the phone's NAT, so SSH still will not work, but the Mac can
+  reach the internet). Scripts are posted to `https://paste.rs` and the Mac
+  fetches and runs them; the script uploads its own output and prints the URL.
+  Helpers: `06-tools/mcode-remote-diag.sh`, `06-tools/mcode-up.sh`.
+- **The USB stick** — its exFAT data partition (`/Volumes/MACOS-SETUP` on the
+  Mac, `E:` on the Lenovo) carries scripts in and reports out. Staged files
+  live there: `mcode-up.sh`, `mcode-revert-wifi.sh`,
+  `mcode-native-wifi-reload.sh`, `mcode-remote-diag.sh`.
+- **Verification** — `06-tools/mcode-up.sh` also mounts the internal SSD's
+  ESP (it finds the EFI partition itself, does not assume `disk0s1`) and
+  copies the newest `opencore-*.txt` log, which is the ground truth for what
+  OpenCore loaded. The offline equivalent is `06-tools/verify-all.py`
+  (86 checks over the stick, the baselines, the cached internal-SSD config
+  and the repo; run it with `python 06-tools/verify-all.py` on the Lenovo
+  with the stick plugged in).
+
 
 ## Rule 4 — the NullMoth "driver off" flag
 
