@@ -144,7 +144,7 @@ the macOS installer payload, the tools, the safe-baseline copies).
 08-offline-installer/     the offline install path (no internet needed)
 09-final-configs/         the four LIVE config.plist files + how to apply them
 docs/01..06               the deep dives (hardware, OpenCore, GPU, Wi-Fi, log, tools)
-docs/evidence/            OpenCore's own log of the boot that reconnected by itself
+docs/evidence/            OpenCore's own logs: the running boot + the boot that reconnected by itself
 docs/screenshots/         34 captioned photographs of the sessions
 docs/releases/v1.0.0.md   the release notes
 PROJECT-HISTORY.md        the full chronicle, §8c = the "About This Mac" investigation
@@ -175,6 +175,10 @@ START-HERE.md             the build guide
 6. **No credential ever goes into the repository** (it is public). The
    offline installer reads its Wi-Fi values from `wifi-credentials.txt` next
    to the script, and that file is git-ignored.
+7. **Unmount and fsck the ESP after you mount it.** OpenCore only writes its
+   boot log when the FAT is clean; a mounted or dirty ESP means the next boot
+   produces **no log** — and the log is the ground truth for what OpenCore
+   loaded. `sudo diskutil unmount /dev/disk0s1 && sudo fsck_msdos -y /dev/disk0s1`.
 
 ---
 
@@ -257,14 +261,21 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 * the machine checks in §3 → GPU 4 GB / Metal 3, `en1` with an address after
   an unattended cold boot, `nullmoth-remove` absent, the driver-off guard
   happy.
+* **all four live configs are byte-identical to `09-final-configs/`** — the
+  internal SSD's two were hashed with the ESP mounted
+  (`7b9f55b2…` / `333c6287…`), the stick's two without root
+  (`3e613e9e…` / `a7983f7a…`). The repository holds the configuration that is
+  really running.
 
-**The credential purge is proven by a fresh clone**: 28 commits scanned, 0
-hits, working tree clean, `origin/main == HEAD`. The release's two source
+**The credential purge is proven by a fresh clone**: **36 commits scanned, 0
+hits**, working tree clean, `origin/main == HEAD`. The release's two source
 archives contain exactly the **739** tracked files of the tag — the tag was
 moved to the clean tip, so the published release ships the same tree as the
 repository: the scratch scripts and the `__pycache__` are gone. The only
 `_work/` files left are the two baseline copies in `_work/safe-baseline/`,
-which are deliberate — they are Rule 1's safeguard.
+which are deliberate — they are Rule 1's safeguard. Every blob of the tag
+(739) and every member of both published archives (739 each) was scanned for
+the password: **0 hits**.
 
 ---
 
@@ -279,7 +290,6 @@ which are deliberate — they are Rule 1's safeguard.
 | HiDPI | 1920×1080 @ 60 Hz; HiDPI modes not configured. |
 | Driver version | NullMoth 3.2 is installed and stable; upstream keeps moving. |
 | Wi-Fi password | the repository was purged of it, but it was public for a few hours — **rotate it at the router**. |
-| internal SSD's live ESP | **verified 2026-12-06** — the ESP was mounted and both live configs hashed: byte-identical to `09-final-configs/internal-*.plist`. Reproduce with `sudo sh /Users/pk/mcode-kit/deep-verify.sh`; after any run that mounts the ESP, `sudo diskutil unmount /dev/disk0s1 && sudo fsck_msdos -y /dev/disk0s1`, or OpenCore will not log the next boot. |
 
 ---
 
@@ -309,6 +319,11 @@ which are deliberate — they are Rule 1's safeguard.
 * **Hand-writing the profile store.** It is an **`NSKeyedArchiver`** plist;
   a plain dictionary passes `plutil -lint`, is written, and is then silently
   ignored by the app (`Profile() mismatch`). Let the app write it.
+* **`fsck_msdos` against a still-mounted ESP.** A plain `umount` can fail with
+  *"Resource busy"*; the `fsck_msdos` that follows then runs in `NO WRITE`
+  mode and leaves the FAT **marked dirty** — and OpenCore will not write a
+  log on the next boot. Unmount with `sudo diskutil unmount /dev/disk0s1`
+  first, then `sudo fsck_msdos -y /dev/disk0s1`.
 
 ---
 
@@ -327,7 +342,7 @@ which are deliberate — they are Rule 1's safeguard.
 | see the screens | `docs/screenshots/README.md` (34 images) |
 | read the whole chronicle | `PROJECT-HISTORY.md` |
 | know the rules | `AGENTS.md` |
-| see the boot log of the boot that reconnected by itself | `docs/evidence/` |
+| see OpenCore's own boot logs (the running boot and the boot that reconnected by itself) | `docs/evidence/` |
 
 ---
 
@@ -343,6 +358,8 @@ which are deliberate — they are Rule 1's safeguard.
    evidence.
 5. If you touch a config: patch **both** `EFI/OC` and `EFI/BOOT`, keep the
    two ESPs different in the ways §3 lists, and re-verify.
+6. If you mount an ESP to look at it, **unmount and fsck it again**
+   (Rule 7) — otherwise the next boot leaves no log behind.
 
 **Published release:** `v1.0.0` →
 <https://github.com/PawanKumar-Dev/hackintosh-amd/releases/tag/v1.0.0>

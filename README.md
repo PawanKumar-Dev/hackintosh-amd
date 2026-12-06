@@ -89,8 +89,8 @@ Two ESPs, deliberately different:
 | `08-offline-installer/` | the offline install path (no internet during the install) |
 | `09-final-configs/` | the **live** `config.plist` files of both ESPs, read back from the machine and checksum-verified |
 | `_preserve/` | untouched copies of the ESP and of the driver package |
-| `_work/` | scratch (git-ignored) |
-| `docs/` | the compiled documentation and the session screenshots |
+| `_work/` | scratch — git-ignored, except the two `safe-baseline/` copies of the stick's config, which are tracked on purpose (Rule 1's safeguard) |
+| `docs/` | the compiled documentation, OpenCore's own boot logs (`docs/evidence/`) and the session screenshots |
 
 ---
 
