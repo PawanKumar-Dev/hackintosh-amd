@@ -175,6 +175,12 @@ en1       : inet 10.103.143.113   status: active
 GPU       : GTX 1650, 4 GB, Metal 3      (the same boot)
 ```
 
+> OpenCore's own log of that boot is in the repository as evidence:
+> **[docs/evidence/](evidence/README.md)** — it shows the internal SSD's
+> configuration booting, `nullmoth-remove` being deleted, the GPU boot-args
+> reaching the kernel, and the vendor Realtek driver being injected.
+
+
 ## Note on the macOS Wi-Fi menu
 
 With the Realtek driver the adapter is **not** an AirPort device, so macOS's
