@@ -4,8 +4,10 @@ import hashlib, json, os, shutil, stat, subprocess, sys, tarfile, urllib.request
 
 REPO = "PawanKumar-Dev/hackintosh-amd"
 TAG = "v1.0.0"
-CLONE = r"C:\Projects\hackintosh-amd\_work\release-check"
-WORK = r"C:\Projects\hackintosh-amd\_work\release-assets"
+HERE = os.path.dirname(os.path.abspath(__file__))
+# the clone to check: an explicit path, or the repository this script lives in
+CLONE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(HERE)
+WORK = os.path.join(CLONE, ".release-assets")
 fails = []
 
 

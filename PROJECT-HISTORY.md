@@ -702,6 +702,55 @@ on the Lenovo — **never print the password**.
 
 ---
 
+## 8b. The credential leak (2026-12-06) — and the fix
+
+While auditing what the repository actually contained, a file that should not
+have been in it turned up:
+
+```
+08-offline-installer/wifi-credentials.txt      the live SSID and the Wi-Fi password
+08-offline-installer/macos-menu.sh             the same password, hard-coded twice
+```
+
+The repository is **public**, and the file had been committed in the very
+first commit — so the password had been readable in every one of the 14
+commits, for hours.
+
+What was done, in order:
+
+1. `git rm --cached` the credential file; replace it with
+   `wifi-credentials.txt.example` (placeholders only) and git-ignore the real
+   name.
+2. Rewrite `macos-menu.sh` so it **reads** the SSID and the password from
+   `wifi-credentials.txt` next to the script instead of carrying them, and
+   print placeholders in its help text.
+3. Find every path in every commit that contains the password —
+   `git grep -l -F -- "$password" <commit>` over `git rev-list --all` — not
+   just the obvious file. That is how the second one was found.
+4. Rewrite the whole history with
+   `git filter-branch --index-filter … --prune-empty --tag-name-filter cat
+   -- --all`, dropping both files, then **force-push** `main` and the
+   `v1.0.0` tag, re-create the tag on the rewritten commit and re-publish the
+   release.
+5. Delete `refs/original`, expire the reflog and `git gc --prune=now`, so the
+   old blobs are gone locally too.
+6. Verify from a **fresh clone**: `git grep` the password in every commit and
+   in the working tree — zero hits.
+
+**The password still had to be changed at the router.** A purge cannot
+un-publish something that was already read; the only thing that invalidates a
+leaked credential is rotating it.
+
+Two rules that came out of it:
+
+* **`.gitignore` is not a security control for a file that was already
+  committed** — the history keeps it.
+* **A public repository must never contain a credential, not even in a
+  convenience file** — the offline installer reads its values from a file
+  next to the script, and the script is the one thing that gets shared.
+
+---
+
 ## 9. Verification commands that proved each step
 
 ```bash
