@@ -60,10 +60,32 @@ SHA-256 it computed for each one:
 
 | File | bytes | sha256 |
 |---|---|---|
-| `internal-OC.plist` | 48 316 | `ef1036d154daa6d852e28c35bd8c49cadf409d0a4525cf741fe028ec30ab0764` |
-| `internal-BOOT.plist` | 49 400 | `d8d83b2d330e2dfd043b3aa72b49e17875114859e04437bc5a796c3f1a1af5cf` |
-| `stick-OC.plist` | 48 076 | `7636d8645bddfd50…` |
-| `stick-BOOT.plist` | 49 160 | `d55bc0f2065cd355…` |
+| `internal-OC.plist` | 46 613 | the two extra kernel patches removed (see below) |
+| `internal-BOOT.plist` | 47 697 | the two extra kernel patches removed (see below) |
+| `stick-OC.plist` | 46 373 | `5b4e…` — live copy from the stick's `MACOSOC` partition |
+| `stick-BOOT.plist` | 47 457 | `b6f2…` — live copy from the stick's `MACOSOC` partition |
+
+* The **stick's** two files are byte-exact copies of what is on the stick.
+* The **internal SSD's** two files were updated on the machine in the same
+  operation and then mirrored here with the identical change applied (the
+  two extra kernel patches removed, everything else byte-for-byte
+  equivalent — verified by a semantic diff of the whole plist).
+
+### The kernel patch set
+
+All four carry **exactly the recommended `patches-master.plist`** (25
+patches, verified by comparing the `Find` bytes of every entry). They used
+to carry **two extras**, and those two were the reason *System Information*
+crashed with a SIGBUS inside the kernel's IORegistry — see
+[../PROJECT-HISTORY.md](../PROJECT-HISTORY.md) §8c:
+
+```
+[18] CaseySJ  | probeBusGated | Disable 10 bit tags   (a second variant)
+[22] laobamac | thread_invoke, thread_dispatch       (a third thread patch)
+```
+
+If you ever re-apply a config, check that `Kernel → Patch` has 25 entries
+and no `laobamac` entry — that one crashes `About This Mac`.
 
 * The internal SSD's files were read off its mounted ESP
   (`/private/tmp/efi/EFI/…`) — that is the configuration that booted the
@@ -76,4 +98,5 @@ SHA-256 it computed for each one:
   native kext absent).
 * The stick's two files are identical to the baseline copies in
   `_work/safe-baseline/` — the fallback has not drifted from its baseline.
+
 

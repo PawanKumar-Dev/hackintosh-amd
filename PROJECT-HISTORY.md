@@ -751,6 +751,64 @@ Two rules that came out of it:
 
 ---
 
+## 8c. "About This Mac" does nothing — and the AMD patch that caused it
+
+Symptom: the Apple-menu entry opens nothing. System Settings itself launches
+fine, so the menu was not the problem.
+
+The crash reports told the story — `~/Library/Logs/DiagnosticReports/System
+Information-*.ips`, three of them during the day:
+
+```
+EXC_BAD_ACCESS · SIGBUS · "FS pagein error: 94 Bad message"
+  mig_strncpy_zerofill
+  io_registry_entry_from_path
+  IORegistryEntryFromPath
+  ASI_IsPlatformFeatureEnabled
+  ASI_PhysicalMemoryIsUpgradable      ← AppleSystemInfo, a private framework
+  -[ASPlatformInfo init]
+  System Information
+```
+
+`System Information` asks `AppleSystemInfo` whether the memory is
+upgradeable; that goes into `IORegistryEntryFromPath`, and the **kernel
+faults while copying an IORegistry path**. A SIGBUS inside the kernel's
+IORegistry is the signature of a kernel patch that has corrupted memory.
+
+Diffing the live patch set against the repository's recommended one found
+the culprit — the machine was running **27** patches where the recommended
+`patches-master.plist` has **25**:
+
+```
+only installed:
+   [18] CaseySJ  | probeBusGated | Disable 10 bit tags   (a second variant)
+   [22] laobamac | thread_invoke, thread_dispatch       (a third thread patch)
+```
+
+A third thread-scheduler patch is exactly the kind that rewrites the thread
+dispatch path and corrupts state that only surfaces much later, in an
+unrelated subsystem — here the IORegistry.
+
+Both extras were removed from all four configs (the internal SSD's `EFI/OC`
+and `EFI/BOOT`, and the stick's two), each backed up as
+`config.plist.pre-patchfix-<timestamp>`. After the reboot:
+
+```
+System Information launched and stayed alive   →  no new crash report
+GTX 1650 · 4 GB · Metal 3 · 1920x1080          →  unchanged
+en1 : inet 10.103.143.113  status: active     →  Wi-Fi auto-connected again
+```
+
+**All four configs now match `patches-master.plist` exactly (25 patches),
+and the repository's copies in `09-final-configs/` were updated to match.**
+
+Lesson: on an AMD Hackintosh, *extra* kernel patches are the first suspect
+for anything that crashes in the kernel but works fine from the command
+line. `system_profiler` proved the hardware was healthy long before the
+crash report was read.
+
+---
+
 ## 9. Verification commands that proved each step
 
 ```bash
