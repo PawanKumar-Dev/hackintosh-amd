@@ -1,14 +1,63 @@
-# Evidence — the boot that proved it
+# Evidence — OpenCore's own logs, straight off the ESP
 
-`boot-log-2026-12-06-070239.txt` is OpenCore's own log from the
-**2026-12-06 12:32 IST (07:02 UTC)** cold reboot — the boot in which the
-machine **reconnected to the Wi-Fi by itself**, with no password typed and
-nobody logged in, while the GPU came up at 4 GB / Metal 3.
+Two logs from the **internal SSD's** ESP (`disk0s1`), copied straight off the
+FAT32 partition — no reconstruction, no editing.
+
+| File | Boot | What it proves |
+|---|---|---|
+| `boot-log-2026-12-06-093956.txt` | 2026-12-06 15:10 IST (09:39 UTC) — the boot the machine is running right now | the internal SSD's own OpenCore booted, loaded **the configuration in this repository**, the GPU driver stayed on, the vendor Realtek driver was injected |
+| `boot-log-2026-12-06-070239.txt` | 2026-12-06 12:32 IST (07:02 UTC) | the cold reboot that **reconnected to the Wi-Fi by itself**, with no password typed and nobody logged in, while the GPU came up at 4 GB / Metal 3 |
+
+---
+
+## 1. The running boot — `boot-log-2026-12-06-093956.txt`
+
+SHA-256 `fd8aef835446dc37ab3a10e4b2f7f0bf1387a80f2cb3b764974aac1e3f539e7b`,
+262 144 bytes, copied from the live ESP on 2026-12-06 at 16:02 IST.
+
+```
+00:000 00:000 OC: Booter path - \EFI\BOOT\BOOTX64.EFI          ← the internal SSD's copy booted
+00:000 00:000 OC: Loaded configuration of 47697 bytes           ← = 09-final-configs/internal-BOOT.plist
+00:239 00:005 OC: Deleting NVRAM 7C436110-…:nullmoth-remove - Not Found
+08:491 00:005 AAPL: #[EB|MBA:NV] <"-v keepsyms=1 alcid=1 npci=0x2000 gfxrst=4 nvfb=1 nvaccel=1
+                        nvfbheads=4 -nvkmsnosmooth amfi_get_out_of_my_way=0x1 amfi=0x80
+                        ipc_control_port_options=0 nvrmsettle=10000">
+10:237 00:071 OC: Prelinked injection RtWlanU.kext (Realtek RTL8188EU WiFi driver) - Success
+10:296 00:016 OC: Prelinked injection RtWlanU1827.kext (Realtek RTL8188EU WiFi driver) - Success
+03:687 00:010 OCB: Adding custom entry 1401: Remove NVIDIA driver (tool|B:0) -> NullMothSafe.efi
+```
+
+Together they prove, from the bootloader's own mouth, that:
+
+* the **internal SSD's** OpenCore booted (not the stick's GPU-free copy);
+* the configuration it loaded **is** the one stored in
+  `09-final-configs/internal-BOOT.plist` — the log reports **47697 bytes**,
+  which is exactly that file's size, and the file on the ESP hashes to the
+  same SHA-256 as the repository's copy;
+* the driver-off flag was absent (`nullmoth-remove - Not Found`), so the
+  NVIDIA driver stayed **on**;
+* the GPU boot-args reached the kernel, including `nvrmsettle=10000`;
+* the **vendor** Realtek driver was injected — the native Airport kext was
+  not.
+
+The same run hashed both live files on the ESP and compared them with the
+repository (`06-tools/deep-verify-mac.sh`):
+
+```
+7b9f55b24eaa82f10859a99905a30449d527b2502f16979095d1aa5b6f843582   EFI/OC/config.plist     (46613 bytes)
+333c6287b680aa0ae51abfefd84010ec4ce1d51d0d20e57eee8b01e2e1039b3d   EFI/BOOT/config.plist  (47697 bytes)
+```
+
+— **byte-identical** to `09-final-configs/internal-OC.plist` and
+`internal-BOOT.plist`. The USB stick's two live configs were hashed the same
+way and are byte-identical to `stick-OC.plist` / `stick-BOOT.plist`.
+
+---
+
+## 2. The boot that reconnected by itself — `boot-log-2026-12-06-070239.txt`
 
 SHA-256 `7bdab9eda0d83413571303fd0234a7ab69da82a6ebff4193b537450022ae9269`,
-262 144 bytes, copied straight off the ESP.
-
-## The lines that matter
+262 144 bytes.
 
 ```
 00:000 OC: Booter path - \EFI\BOOT\BOOTX64.EFI          ← the internal SSD's copy booted
@@ -22,19 +71,15 @@ SHA-256 `7bdab9eda0d83413571303fd0234a7ab69da82a6ebff4193b537450022ae9269`,
 05:915 OCB: Adding custom entry 1401: Remove NVIDIA driver (tool|B:0) -> NullMothSafe.efi
 ```
 
-Together they prove, from the bootloader's own mouth, that:
+This is the boot that proves the Wi-Fi result: the machine **reconnected to
+the Wi-Fi by itself**, with no password typed and nobody logged in, while the
+GPU kept running.
 
-* the **internal SSD's** OpenCore booted (not the stick's GPU-free copy);
-* the configuration was the internal SSD's own `config.plist` — the log
-  reports **49400 bytes**, which is the size that file had at that moment;
-  the copy in `09-final-configs/internal-BOOT.plist` is **47697 bytes** today
-  because the two extra AMD patches were removed from all four configs
-  afterwards (1703 bytes exactly — the patch cleanup at 14:44 IST);
-* the GPU boot-args reached the kernel, including `nvrmsettle=10000`;
-* `nullmoth-remove` was deleted (or absent) at boot, so the NVIDIA driver
-  stayed **on**;
-* the **vendor** Realtek driver was injected — the native Airport kext was
-  not.
+> **Why 49400 bytes and not 47697?** This log was written *before* the two
+> extra AMD patches were removed from all four configs (1703 bytes exactly —
+> the patch cleanup at 14:44 IST). The configuration in this repository is
+> the newer, 47697-byte one; the log above is the older boot, kept as the
+> evidence for the Wi-Fi auto-connect.
 
 The matching machine-side state at the same moment:
 
@@ -45,6 +90,18 @@ Metal Support : Metal 3
 en1           : inet 10.103.143.113   status: active
 ```
 
-and `sudo diskutil unmount /dev/disk0s1` + `sudo fsck_msdos -y /dev/disk0s1`
-were run afterwards, so the ESP's FAT is clean and the **next** boot will
-write a log here too.
+---
+
+## Housekeeping
+
+OpenCore only writes its boot log to the ESP root when the ESP's FAT is
+**clean**. macOS writing to the ESP (`.fseventsd`, the 1401 app editing
+`config.plist`) leaves it dirty, and the next boot then produces **no log**.
+After any run that mounted the ESP, unmount and repair it:
+
+```
+sudo diskutil unmount /dev/disk0s1
+sudo fsck_msdos -y /dev/disk0s1
+```
+
+(The stick's ESP is `/dev/disk2s1` while the stick is attached.)

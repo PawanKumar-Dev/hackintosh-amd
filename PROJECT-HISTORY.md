@@ -938,6 +938,32 @@ without root, so the internal config's live hash is still unverified. The
 script is staged (`06-tools/deep-verify-mac.sh`) and needs one short command
 in the Mac's own Terminal.
 
+**Closed on 2026-12-06 at 16:02 IST.** The user ran the staged script; the
+internal SSD's ESP was mounted and hashed:
+
+```
+7b9f55b24eaa82f10859a99905a30449d527b2502f16979095d1aa5b6f843582   EFI/OC/config.plist     (46613 bytes)
+333c6287b680aa0ae51abfefd84010ec4ce1d51d0d20e57eee8b01e2e1039b3d   EFI/BOOT/config.plist  (47697 bytes)
+```
+
+— **byte-identical** to `09-final-configs/internal-OC.plist` and
+`internal-BOOT.plist`. The repository holds the configuration that is really
+running, on both ESPs.
+
+The run also produced a **new piece of evidence**: OpenCore's own log of the
+boot the machine is running right now
+(`opencore-2026-12-06-093956.txt`, copied to `docs/evidence/`), which says
+*"Loaded configuration of 47697 bytes"* — the size of the repository's copy —
+and shows `nullmoth-remove - Not Found` (the driver stayed on) and the vendor
+Realtek kexts being injected.
+
+**One lesson from that run:** the script's `umount` failed with *"Resource
+busy"* and the `fsck_msdos` that followed therefore ran against a **mounted**
+volume ("NO WRITE") and left the FAT **marked dirty** — which means OpenCore
+would not write a log on the next boot. The fix is `sudo diskutil unmount
+/dev/disk0s1` followed by `sudo fsck_msdos -y /dev/disk0s1`. The script was
+corrected to do exactly that.
+
 ---
 
 ## 9. Verification commands that proved each step

@@ -55,7 +55,10 @@ mkdir -p "$ESP" "$LOGDIR"
   fi
   echo
   echo "== unmount =="
-  umount "$ESP"
+  # diskutil first: a plain "umount" can fail with "Resource busy", and an
+  # fsck_msdos against a mounted volume runs in NO WRITE mode and leaves the
+  # FAT marked dirty - which would stop OpenCore from logging the next boot.
+  diskutil unmount /dev/disk0s1 || umount "$ESP"
   echo
   echo "== fsck_msdos =="
   fsck_msdos -y /dev/disk0s1

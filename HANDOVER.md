@@ -88,13 +88,21 @@ kmutil showloaded --list-only | grep -i -e nullmoth -e rtwlan
 
 The live copies of all four configs are in **`09-final-configs/`** ✓.
 
-**Second pass (2026-12-06, 15:2x IST):** the stick's two **live** configs were
+**Second pass (2026-12-06, 15:2x–16:0x IST):** the stick's two **live** configs were
 hashed on the machine and came back **byte-identical** to the repo's copies
 (`stick-OC.plist` `3e613e9e…`, `stick-BOOT.plist` `a7983f7a…`) — the 1401 app
 had not rewritten them, so the repo is in sync with the stick. The stick's live
 boot-args are still the dormant GPU-free string, so Rule 1 holds. The four repo
 configs were then cross-checked field by field (`06-tools/check-configs.py`):
 **0 failures**.
+
+The **internal SSD** was then verified the same way, with the ESP mounted
+(`06-tools/deep-verify-mac.sh`): the live `EFI/OC/config.plist` hashes to
+`7b9f55b2…` and `EFI/BOOT/config.plist` to `333c6287…` — **byte-identical** to
+`09-final-configs/internal-OC.plist` / `internal-BOOT.plist`. The OpenCore log
+of the running boot (`opencore-2026-12-06-093956.txt`, now in
+`docs/evidence/`) confirms it independently: *"Loaded configuration of 47697
+bytes"* — the size of the repository's copy.
 
 ---
 
@@ -271,7 +279,7 @@ which are deliberate — they are Rule 1's safeguard.
 | HiDPI | 1920×1080 @ 60 Hz; HiDPI modes not configured. |
 | Driver version | NullMoth 3.2 is installed and stable; upstream keeps moving. |
 | Wi-Fi password | the repository was purged of it, but it was public for a few hours — **rotate it at the router**. |
-| internal SSD's live ESP | the repo's copy of the internal config was verified against the live one **only after a root mount** (`06-tools/deep-verify-mac.sh`). Without that one root command on the Mac, the internal side of the second pass stays unverified. |
+| internal SSD's live ESP | **verified 2026-12-06** — the ESP was mounted and both live configs hashed: byte-identical to `09-final-configs/internal-*.plist`. Reproduce with `sudo sh /Users/pk/mcode-kit/deep-verify.sh`; after any run that mounts the ESP, `sudo diskutil unmount /dev/disk0s1 && sudo fsck_msdos -y /dev/disk0s1`, or OpenCore will not log the next boot. |
 
 ---
 
