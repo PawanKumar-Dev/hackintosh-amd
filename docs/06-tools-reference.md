@@ -56,6 +56,36 @@ the tagged tree still passes `verify-clone.py`. Run against `v1.0.0`:
 release published and final, both archives complete (800 files), 0 failures.
 
 
+### `check-configs.py` — cross-check the four live configs in the repo
+
+```powershell
+python 06-tools/check-configs.py
+```
+
+Reads `09-final-configs/*.plist` and asserts the things that must differ
+between the two ESPs and the things that must not: the internal SSD keeps the
+GPU boot-args, `csr 0x0A43`, `nullmoth-remove` in `NVRAM → Delete` and
+`HideAuxiliary true`; the stick stays GPU-free (`nv_disable=1 -nvoff`, no
+`nvfb=1`), keeps `csr 0x0A77`, does **not** delete `nullmoth-remove` and keeps
+its full picker; both carry the same **25** patches, `ScanPolicy 0` and the
+custom picker entry, and each ESP's `EFI/OC` and `EFI/BOOT` copies agree.
+Last run: **0 failures**.
+
+### `deep-verify-mac.sh` — fingerprint the internal SSD's ESP (needs root)
+
+```bash
+# on the Mac, in its own Terminal
+sudo sh /Users/pk/mcode-kit/deep-verify.sh
+```
+
+Mounts `/dev/disk0s1`, prints the SHA-256 of **both live** `config.plist`
+files, shows their boot-args / `csr` / picker entries, copies the newest
+`opencore-*.txt` boot log to `~/mcode-kit/`, then unmounts and runs
+`fsck_msdos -y` so the next boot writes a fresh log. The report is written to
+`/Users/pk/mcode-kit/deep-verify.out` — **readable over SSH without root**, so
+the Lenovo can fetch it and compare the hashes against
+`09-final-configs/internal-*.plist`.
+
 ### `mcode-native-wifi-diag.sh` / `mcode-remote-diag.sh` — on the Mac
 
 Read-only. They report the loaded kexts, the USB bus, the driver's own log

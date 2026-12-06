@@ -875,6 +875,55 @@ away. And the decisive tool was an **A/B boot**, not more reading of logs.
 
 ---
 
+## 8d. The second verification pass (2026-12-06, afternoon)
+
+Everything was verified a second time, from the repository **and** from the
+machine, after the release and the handover document were published.
+
+**Repository side — green.**
+
+* `verify-clone.py` → 0 failures, 0 warnings.
+* `verify-release.py` → 0 failures; both source archives contain exactly the
+  800 tagged files; `README.md` is byte-identical to the clone.
+* The credential purge re-checked from a **fresh clone**: **27 commits
+  scanned, 0 hits**, working tree clean, `origin/main == HEAD` (`05690da`).
+* 20 checksum files verified, 0 mismatched.
+
+**Machine side — green.**
+
+* Live state: GTX 1650, **4 GB, Metal 3, 1920×1080**; `en1` = 10.103.143.113;
+  `com.realtek.driver.RtWlanU (1830.32.b27)` + the four `com.nullmoth.* (3.2)`
+  kexts loaded; `kern.bootargs` exactly the GPU configuration of §2.
+* The **stick's two live configs were hashed on the machine** and came back
+  **byte-identical** to the repo's copies (`3e613e9e…` / `a7983f7a…`) — the
+  1401 app had *not* rewritten them, so `09-final-configs/` is in sync with
+  the stick, and the custom picker entry is still there.
+* The stick's live boot-args are still the dormant GPU-free string
+  (`nv_disable=1 -nvoff`, no `nvfb=1`), so Rule 1 holds.
+* The four repo configs were cross-checked field by field with the new
+  `06-tools/check-configs.py` → **0 failures** (25 patches each, `csr 0x0A43`
+  vs `0x0A77`, `nullmoth-remove` in the internal's `Delete` list only,
+  `HideAuxiliary true` on the internal only, `ScanPolicy 0`, the custom entry
+  present, and `EFI/OC` ≡ `EFI/BOOT` inside each ESP).
+
+**Two things the second pass corrected in the documentation:**
+
+1. `docs/evidence/README.md` claimed the boot log's *"Loaded configuration of
+   49400 bytes"* matched `09-final-configs/internal-BOOT.plist`. It no longer
+   did: that file is **47697 bytes** today because the two extra AMD patches
+   were removed afterwards (1703 bytes exactly). The log predates the cleanup;
+   the text now says so.
+2. A suspicion that the 1401 app had **removed the custom picker entry** from
+   the configs was **wrong** — the live stick config still has
+   `Misc.Boot.Entries` and is byte-identical to the repo's copy.
+
+**One item still needs the user:** the internal SSD's live ESP cannot be read
+without root, so the internal config's live hash is still unverified. The
+script is staged (`06-tools/deep-verify-mac.sh`) and needs one short command
+in the Mac's own Terminal.
+
+---
+
 ## 9. Verification commands that proved each step
 
 ```bash

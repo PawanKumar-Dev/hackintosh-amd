@@ -12,7 +12,7 @@ SHA-256 `7bdab9eda0d83413571303fd0234a7ab69da82a6ebff4193b537450022ae9269`,
 
 ```
 00:000 OC: Booter path - \EFI\BOOT\BOOTX64.EFI          ← the internal SSD's copy booted
-00:000 OC: Loaded configuration of 49400 bytes             ← = 09-final-configs/internal-BOOT.plist
+00:000 OC: Loaded configuration of 49400 bytes             ← the internal SSD's own config
 00:330 OC: Deleting NVRAM …:nullmoth-remove - Not Found   ← the driver-off flag was gone
 83:584 AAPL: #[EB|MBA:NV] <"-v keepsyms=1 alcid=1 npci=0x2000 gfxrst=4 nvfb=1 nvaccel=1
                nvfbheads=4 -nvkmsnosmooth amfi_get_out_of_my_way=0x1 amfi=0x80
@@ -25,8 +25,11 @@ SHA-256 `7bdab9eda0d83413571303fd0234a7ab69da82a6ebff4193b537450022ae9269`,
 Together they prove, from the bootloader's own mouth, that:
 
 * the **internal SSD's** OpenCore booted (not the stick's GPU-free copy);
-* the configuration was the one stored in `09-final-configs/internal-BOOT.plist`
-  (49400 bytes — the same size);
+* the configuration was the internal SSD's own `config.plist` — the log
+  reports **49400 bytes**, which is the size that file had at that moment;
+  the copy in `09-final-configs/internal-BOOT.plist` is **47697 bytes** today
+  because the two extra AMD patches were removed from all four configs
+  afterwards (1703 bytes exactly — the patch cleanup at 14:44 IST);
 * the GPU boot-args reached the kernel, including `nvrmsettle=10000`;
 * `nullmoth-remove` was deleted (or absent) at boot, so the NVIDIA driver
   stayed **on**;

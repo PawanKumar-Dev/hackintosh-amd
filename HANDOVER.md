@@ -88,6 +88,14 @@ kmutil showloaded --list-only | grep -i -e nullmoth -e rtwlan
 
 The live copies of all four configs are in **`09-final-configs/`** ✓.
 
+**Second pass (2026-12-06, 15:2x IST):** the stick's two **live** configs were
+hashed on the machine and came back **byte-identical** to the repo's copies
+(`stick-OC.plist` `3e613e9e…`, `stick-BOOT.plist` `a7983f7a…`) — the 1401 app
+had not rewritten them, so the repo is in sync with the stick. The stick's live
+boot-args are still the dormant GPU-free string, so Rule 1 holds. The four repo
+configs were then cross-checked field by field (`06-tools/check-configs.py`):
+**0 failures**.
+
 ---
 
 ## 4. Where everything lives
@@ -217,6 +225,8 @@ smart quotes turn `grep -E 'inet |…'` into a shell that waits forever at
 | verify the whole project (86 checks, needs the stick) | `python 06-tools/verify-all.py` |
 | verify a fresh clone renders and works | `python 06-tools/verify-clone.py <clone>` |
 | verify a published release against its tag | `python 06-tools/verify-release.py <clone>` |
+| cross-check the four configs in `09-final-configs/` | `python 06-tools/check-configs.py` |
+| fingerprint the internal SSD's live ESP (root) | `sudo sh /Users/pk/mcode-kit/deep-verify.sh` (script in `06-tools/deep-verify-mac.sh`) |
 | mount the internal SSD's ESP | `sudo fsck_msdos -y /dev/disk0s1 && sudo mount_msdos /dev/disk0s1 /private/tmp/efi` |
 | release it again (so OpenCore can log) | `sudo diskutil unmount /dev/disk0s1` |
 | read OpenCore's own log of the last boot | `ls -t /private/tmp/efi/opencore-*.txt \| head -1` (after mounting) |
@@ -235,9 +245,14 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 * `python 06-tools/verify-all.py` → **86 passed / 0 failed**
 * `python 06-tools/verify-clone.py` → **0 failures / 0 warnings**
 * `python 06-tools/verify-release.py` → **0 failures**
+* `python 06-tools/check-configs.py` → **0 failures**
 * the machine checks in §3 → GPU 4 GB / Metal 3, `en1` with an address after
   an unattended cold boot, `nullmoth-remove` absent, the driver-off guard
   happy.
+
+**The credential purge is proven by a fresh clone**: 27 commits scanned, 0
+hits, working tree clean, `origin/main == HEAD`. The release's two source
+archives contain exactly the 800 tagged files.
 
 ---
 
@@ -252,6 +267,7 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 | HiDPI | 1920×1080 @ 60 Hz; HiDPI modes not configured. |
 | Driver version | NullMoth 3.2 is installed and stable; upstream keeps moving. |
 | Wi-Fi password | the repository was purged of it, but it was public for a few hours — **rotate it at the router**. |
+| internal SSD's live ESP | the repo's copy of the internal config was verified against the live one **only after a root mount** (`06-tools/deep-verify-mac.sh`). Without that one root command on the Mac, the internal side of the second pass stays unverified. |
 
 ---
 
