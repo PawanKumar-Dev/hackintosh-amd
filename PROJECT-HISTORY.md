@@ -894,7 +894,7 @@ machine, after the release and the handover document were published.
   739 tagged files (the tag was rewritten during the purge and then moved to
   the clean tip, so neither the two credential files nor the `_work/` scratch
   are in it); `README.md` is byte-identical to the clone.
-* The credential purge re-checked from a **fresh clone**: **28 commits
+* The credential purge re-checked from a **fresh clone**: **every commit
   scanned, 0 hits**, working tree clean, `origin/main == HEAD`.
 * 20 checksum files verified, 0 mismatched.
 * The **published archives themselves** were scanned for the password (every

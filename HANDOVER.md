@@ -267,8 +267,8 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
   (`3e613e9e…` / `a7983f7a…`). The repository holds the configuration that is
   really running.
 
-**The credential purge is proven by a fresh clone**: **36 commits scanned, 0
-hits**, working tree clean, `origin/main == HEAD`. The release's two source
+**The credential purge is proven by a fresh clone**: **every commit in the
+clone scanned, 0 hits**, working tree clean, `origin/main == HEAD`. The release's two source
 archives contain exactly the **739** tracked files of the tag — the tag was
 moved to the clean tip, so the published release ships the same tree as the
 repository: the scratch scripts and the `__pycache__` are gone. The only
