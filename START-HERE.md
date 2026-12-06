@@ -31,7 +31,7 @@ Collected 2026-11-05. Total ~1.5 GB **including the macOS 15.8 Sequoia recovery 
 |---|---|---|---|
 | `01-bootloader` | `OpenCore-1.0.8-RELEASE.zip` + extracted | **1.0.8** | The bootloader. The EFI you copy to the USB is in `X64/EFI` |
 | | `OpenCore-1.0.8-DEBUG.zip` | 1.0.8 | Only if you need debug logs to diagnose a boot |
-| `SSDTs/SSDT-EC-USBX.aml` | — | AMD EC + USB power — a **fallback**: the 1401 app generates board-specific `SSDT-EC.aml` + `SSDT-USBX.aml`, which win. Never enable both pairs (§3.3) |
+| | `SSDTs/SSDT-EC-USBX.aml` | — | AMD EC + USB power — a **fallback**: the 1401 app generates board-specific `SSDT-EC.aml` + `SSDT-USBX.aml`, which win. Never enable both pairs (§3.3) |
 | `02-kexts/ready` | `Lilu.kext` | 1.7.2 | Foundation — must be first |
 | | `VirtualSMC.kext` | 1.3.8 | SMC emulation (required for all Macs) |
 | | `WhateverGreen.kext` | 1.7.1 | Graphics fixups |

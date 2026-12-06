@@ -50,7 +50,8 @@ if not os.path.isdir(os.path.join(ROOT, ".git")) and len(sys.argv) == 1:
 # ------------------------------------------------------------- 1. images
 print("\n=== 1. images: format vs extension ===")
 magic = [(b"\x89PNG\r\n\x1a\n", ("png",)), (b"\xff\xd8\xff", ("jpg", "jpeg")),
-         (b"GIF8", ("gif",)), (b"icns", ("icns",)), (b"BM", ("bmp",))]
+         (b"GIF8", ("gif",)), (b"icns", ("icns",)), (b"icnV", ("icns",)),
+         (b"BM", ("bmp",))]
 img_count = 0
 for p in walk((".png", ".jpg", ".jpeg", ".gif", ".icns")):
     raw = open(p, "rb").read(12)
