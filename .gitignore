@@ -45,3 +45,7 @@ desktop.ini
 08-offline-installer/wifi-credentials.txt
 08-offline-installer/wifi-connect.txt
 
+
+# Python bytecode caches - never tracked.
+__pycache__/
+*.pyc

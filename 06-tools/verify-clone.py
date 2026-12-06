@@ -185,7 +185,10 @@ print("\n=== 6. python helpers ===")
 py = walk((".py",))
 pybad = []
 for p in py:
-    r = subprocess.run([sys.executable, "-m", "py_compile", p], capture_output=True, text=True)
+    # compile in memory - py_compile would litter the clone with __pycache__
+    r = subprocess.run([sys.executable, "-c",
+                        "import sys;src=open(sys.argv[1],'rb').read();compile(src,sys.argv[1],'exec')",
+                        p], capture_output=True, text=True)
     if r.returncode != 0:
         pybad.append(os.path.relpath(p, ROOT))
 if pybad:
