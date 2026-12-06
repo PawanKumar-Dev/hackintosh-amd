@@ -895,7 +895,8 @@ machine, after the release and the handover document were published.
 * The `v1.0.0` **tag was moved to the clean tip**. The old tag still shipped
   the 74 `_work/` scratch scripts and one `__pycache__` `.pyc` that had
   already been removed from `main`; the archives now contain exactly the
-  **738** tracked files of the tag.
+  **738** tracked files of the tag. The two copies in `_work/safe-baseline/`
+  stay on purpose — they are the Rule 1 safeguard for the stick.
 
 **Machine side — green.**
 

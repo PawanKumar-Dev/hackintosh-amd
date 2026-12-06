@@ -254,7 +254,9 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 hits, working tree clean, `origin/main == HEAD`. The release's two source
 archives contain exactly the **738** tracked files of the tag — the tag was
 moved to the clean tip, so the published release ships the same tree as the
-repository (no `_work/` scratch, no `__pycache__`).
+repository: the scratch scripts and the `__pycache__` are gone. The only
+`_work/` files left are the two baseline copies in `_work/safe-baseline/`,
+which are deliberate — they are Rule 1's safeguard.
 
 ---
 
