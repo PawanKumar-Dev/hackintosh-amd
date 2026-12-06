@@ -802,6 +802,10 @@ en1 : inet 10.103.143.113  status: active     →  Wi-Fi auto-connected again
 **All four configs now match `patches-master.plist` exactly (25 patches),
 and the repository's copies in `09-final-configs/` were updated to match.**
 
+**GitHub issue:** [#1 — "About This Mac" does nothing: System Information
+crashes with SIGBUS in the kernel's IORegistry](https://github.com/PawanKumar-Dev/hackintosh-amd/issues/1)
+(closed as resolved, with the full diagnosis and the verification).
+
 Lesson: on an AMD Hackintosh, *extra* kernel patches are the first suspect
 for anything that crashes in the kernel but works fine from the command
 line. `system_profiler` proved the hardware was healthy long before the
