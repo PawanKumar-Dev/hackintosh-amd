@@ -1,0 +1,487 @@
+# Project history — Hackintosh (AMD) on the Ryzen 5 1600
+
+Everything that was tried, what broke, why it broke, and what the machine
+looks like now. Written so a future session (or a tired human) does not have
+to rediscover any of it.
+
+- **Operating rules** live in [`AGENTS.md`](AGENTS.md). This file is the *why*.
+- The original kit documentation is in [`START-HERE.md`](START-HERE.md).
+- Repository: <https://github.com/PawanKumar-Dev/hackintosh-amd>
+
+---
+
+## 1. The machine
+
+| Part | Detail |
+|---|---|
+| CPU | AMD Ryzen 5 1600 (Zen, 6c/12t, no iGPU) |
+| Motherboard | ASUS PRIME A320M-K (AMD B350/A320 chipset, PCIe x8 slot) |
+| GPU | NVIDIA GeForce GTX 1650 (TU117, `10de:1f82`, subsys `1458:3fcb`), 4 GB VRAM, PCIe x8 |
+| Storage (macOS) | 240 GB WD Green `WDS240G2G0A` — `disk0`, APFS, macOS 15.8.3 |
+| Storage (stick) | 1 TB TOSHIBA `MQ01ABD100` USB — `disk2`: `disk2s2` = `MACOSOC` (2 GB FAT32 ESP), `disk2s3` = `MACOS-SETUP` (998 GB exFAT) |
+| Wi-Fi | Realtek RTL8188EUS USB dongle, USB ID **`0bda:8179`** |
+| SMBIOS | MacPro7,1 |
+| macOS | 15.8.3 Sequoia (24H241) |
+| OpenCore | `DBG-109-2026-10-21` (1.0.9 base) |
+| GPU driver | NullMoth **3.2** (NVIDIA open GPU kernel modules r610, GSP 620.70.06) |
+
+---
+
+## 2. What the machine looks like now (the working reference)
+
+### 2.1 Boot path — this single fact explains a lot
+
+The stick is booted through the **fallback path** `\EFI\BOOT\BOOTX64.EFI`, so
+OpenCore's root is `EFI/BOOT/`, **not** `EFI/OC/`. Proof from the boot log:
+
+```
+OC: Booter path - \EFI\BOOT\BOOTX64.EFI
+OC: Loaded configuration of 49401 bytes      ← that is EFI/BOOT/config.plist
+OC: Prelinked injection Lilu.kext           ← kexts come from EFI/BOOT/Kexts
+```
+
+Consequences learned the hard way:
+
+- **`EFI/BOOT/config.plist` is the effective config.** `EFI/OC/config.plist` is
+  never read on this machine. Both copies are kept identical anyway.
+- **Kexts load from `EFI/BOOT/Kexts/`** (and `EFI/OC/Kexts/` as a mirror).
+  Every kext change must go into **both** directories.
+- The internal SSD has its own copy of this OpenCore, and *that* is the one
+  that boots when the stick is unplugged.
+
+### 2.2 Internal SSD — the experiment surface
+
+`EFI/BOOT/config.plist` (and its `EFI/OC` twin):
+
+```
+NVRAM.Add  7C436110-…:boot-args =
+  -v keepsyms=1 alcid=1 npci=0x2000 gfxrst=4 nvfb=1 nvaccel=1 nvfbheads=4
+  -nvkmsnosmooth amfi_get_out_of_my_way=0x1 amfi=0x80
+  ipc_control_port_options=0 nvrmsettle=10000
+NVRAM.Add  7C436110-…:csr-active-config = 0x0A43   (bytes 43 0A 00 00)
+NVRAM.Delete 7C436110-… = boot-args, ForceDisplayRotationInEFI,
+                             csr-active-config, nullmoth-remove
+Misc.Boot.HideAuxiliary = true      Misc.Boot.Timeout = 120
+Misc.Security.ScanPolicy = 0        SecureBootModel = Disabled
+Kernel.Block = com.apple.iokit.IONDRVSupport / Exclude / enabled
+Kernel.Add   = Lilu, WhateverGreen, VirtualSMC, AppleALC, AMFIPass,
+               USBToolBox, UTBMap, AppleMCEReporterDisabler, CtlnaAHCIPort,
+               RealtekRTL8111, RestrictEvents, SMCSuperIO, RTL8188EAirport
+Misc.Boot.Entries = "macOS 15 (internal SSD" (static device path, see §5.4)
+Tools = "1401: Remove NVIDIA driver", "1401: Start once without NVIDIA driver"
+```
+
+Verified result: **GTX 1650, VRAM 4 GB, Metal 3, 1920x1080 @ 60 Hz**, display
+owned by `NVRM/NVRMDisplay/NVRMFramebuffer/AGPM`, `IONDRVFramebuffer` blocked.
+
+### 2.3 USB stick — the GPU-free fallback
+
+```
+boot-args = -v keepsyms=1 alcid=1 npci=0x2000 nv_disable=1 gfxrst=4 -nvoff
+ScanPolicy = 0        HideAuxiliary = false      (full picker, recovery reachable)
+Kernel.Add = … RtWlanU.kext, RtWlanU1827.kext …      (vendor Wi-Fi kept here)
+NVRAM.Delete = boot-args, ForceDisplayRotationInEFI, csr-active-config
+                                       (NO nullmoth-remove -> the removal tools still work)
+```
+
+Zero GPU values (`nvfb`, `nvaccel`, `amfi=0x80`, `nvrmsettle`,
+`ipc_control_port_options` all count **0**), and the stick's OpenCore is
+untouched by GPU experiments. Baseline copies of both configs are kept at
+`_work/safe-baseline/` (Lenovo) and `MACOS-SETUP/safe-baseline/` (stick);
+`06-tools/restore-stick-safe.ps1` restores them from the Lenovo.
+
+### 2.4 Wi-Fi
+
+- **Internal SSD** → `RTL8188EAirport.kext` v0.9.10, a native IO80211/Airport
+  provider. macOS owns the dongle, stores the password in the keychain and
+  auto-joins. No status bar app, no daemon, no profile file.
+- **USB stick** → keeps `RtWlanU.kext` + `RtWlanU1827.kext` on purpose: if the
+  native driver misbehaves, booting the stick still gives Wi-Fi.
+- Retired on the internal SSD: the Realtek `StatusBarApp` login item and the
+  root daemon `/Library/LaunchDaemons/com.mcode.wifi.plist`
+  (script `~/mcode-wifi-daemon.sh`), whose plist is kept as
+  `com.mcode.wifi.plist.disabled-<timestamp>`.
+
+---
+
+## 3. The GPU story, in order
+
+### 3.1 It started as a 5 MB display
+
+macOS installed and booted fine from the internal SSD, but the card was never
+accelerated: `system_profiler` showed **VRAM 5 MB**, no Metal line. The RTX-class
+driver was not installed yet; the display was Apple's generic framebuffer for an
+unsupported PCI display device.
+
+### 3.2 Installing the driver made the machine unbootable
+
+The 1401 app (Realtek-independent; it manages the NullMoth driver and edits
+OpenCore) was installed with driver **2.7.2**, later **3.1**. The app writes
+the GPU arguments into the OpenCore configs:
+
+```
+nvfb=1 nvaccel=1 nvfbheads=4 -nvkmsnosmooth
+amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0
+nvrmsettle=10000          (+ nv_disable=1 removed)
+```
+
+**Every boot with those arguments froze at `EXITBS:START`** and the machine
+auto-rebooted. Upstream's own troubleshooting notes call this the CPU
+core-layout / memory-map signature of an AMD boot, and the driver changelog
+says the freeze is a *card-specific* BAR1 relocation problem.
+
+### 3.3 The app kept re-arming the arguments
+
+Each launch of the 1401 app re-wrote the configs, so the machine kept
+freezing again. The escape hatch was the picker's own tool:
+**`1401: Remove NVIDIA driver`** (press **Y**) → the driver files are removed,
+the kernel collection is rebuilt, and the Mac boots again — with the 5 MB
+display.
+
+**Side effect that cost hours:** that tool sets the NVRAM variable
+`7C436110-AB2A-4BBB-A880-FE41995C9F82:nullmoth-remove = 1`, and **nothing
+clears it when the driver is reinstalled by hand**.
+
+### 3.4 Driver 3.2
+
+Installed by hand from the tarball (no app), which is what upstream documents
+for a manual install:
+
+```bash
+cd /Volumes/MACOS-SETUP/NullMoth
+export NULLMOTH_FW_RUN="$PWD/NVIDIA-Linux-x86_64-620.70.06.run"
+tar -xzf nullmoth-nvidia-3.2.tar.gz && cd pkgroot && sudo ./install.sh
+```
+
+`NULLMOTH_FW_RUN` is the important part: the package does **not** ship the GSP
+firmware, it fetches it from NVIDIA's `.run` and verifies it against a pinned
+SHA‑256. Without it the installer tries to download 550 MB from
+download.nvidia.com. The installer rebuilds the Auxiliary Kernel Collection with
+`kmutil`, so **the kexts are not injected from the EFI** (upstream is explicit:
+*"do not also inject them from EFI/OC/Kexts"*).
+
+3.2 **fixed the freeze** — the driver changelog for 3.2 says a card whose BAR1
+moves could freeze with the verbose screen on; that is exactly our symptom.
+
+### 3.5 The display was still 5 MB — the real root cause
+
+With 3.2 the machine booted, the driver was loaded, the card was claimed — and
+the display was still the generic 5 MB one. The kernel log said:
+
+```
+(NVRMFB) NVRMFB: driver off - firmware framebuffer 1280x1024 rowbytes 5120 in BAR2 lights the screen
+(NVAccel) NVAccel: NVIDIA display device 10de:1f82 class 03.00 - claiming
+(NVRM) NVRM: boot guard: start 1 without a display so far (the driver turns itself off after 2)
+```
+
+Reading upstream's `kexts/NVRMFB/nvrm_off.h` explained it:
+
+```c
+if (PE_parse_boot_argn("-nvoff", …)) return true;   // not our case
+…
+if (flag) { flag->release(); return true; }           // ← the stale flag
+return guard;                                          // guard count was 0
+```
+
+`nvrm_driver_off()` returned **true** because of the leftover
+`nullmoth-remove` flag. In that mode NVRMFB does not provide a framebuffer at
+all; it publishes the *firmware's* raster instead — the 5 MB one.
+
+**Fix (upstream's own remedy):** put `nullmoth-remove` in
+`NVRAM → Delete → 7C436110-…` so OpenCore removes the flag at every boot, and
+delete it once by hand:
+
+```
+sudo nvram -d 7C436110-AB2A-4BBB-A880-FE41995C9F82:nullmoth-remove
+```
+
+After that the driver came up properly: **VRAM 4 GB, Metal 3, 1920x1080**.
+
+### 3.6 `IONDRVSupport` cannot be blocked on macOS 15.8.3
+
+Upstream says to exclude `com.apple.iokit.IONDRVSupport` so Apple's legacy
+framebuffer does not steal display index 0 from NVRMFB. On this machine:
+
+```
+OCAK: com.apple.iokit.IONDRVSupport not in Boot KC, using kernel stub for symbol-only deps
+OC: Prelinked blocker (Exclude) result 0 for com.apple.iokit.IONDRVSupport - Unsupported
+```
+
+`kmutil inspect` confirms the kext now lives in the **sealed
+`SystemKernelExtensions.kc`**, not the BootKC, and OpenCore only patches the
+BootKC. So the exclusion is structurally impossible on 15.8.3 — **and it does not
+matter**: with the driver *on*, the driver's own `NVRMFBClaim` holds the
+IOFramebuffer match category and blocks `IONDRVFramebuffer` itself:
+
+```
+(NVRMFB) NVRMFB: NVRMFBClaim holds the IOFramebuffer match category on GFX0 - IONDRVFramebuffer blocked
+```
+
+Keep the exclusion in the config anyway — it is correct on macOS versions
+where the kext still lives in the BootKC.
+
+### 3.7 The boot guard
+
+The driver counts starts in `nullmoth-nv-starts`; two starts without a display
+turn the driver off on the next boot. A successful start clears the counter
+(`nullmoth-nv-ok = 1`). If the driver ever misbehaves, that counter is the
+first thing to look at.
+
+---
+
+## 4. The OpenCore picker
+
+### 4.1 The mistake worth remembering
+
+To retire the recovery entries, `Misc → Security → ScanPolicy` was set to
+`3` (FILE_SYSTEM_LOCK | DEVICE_LOCK, no allow-list). Result: **the picker
+showed only the two 1401 tools and Reset NVRAM — no macOS entry at all.**
+
+Why: `ScanPolicy` does not just filter the scan, it also empties the list of
+partition handles, and a custom entry still has to resolve its device path
+against that list ("*Locate the device handle in the list of partition handles
+(ignore it if missing)*"). No handles, no entry.
+
+**Correct approach:** `ScanPolicy = 0` (scan everything, no lock) plus
+`Misc → Boot → HideAuxiliary = true`. OpenCore marks macOS recovery entries
+(and system entries like Reset NVRAM) as *auxiliary*; hiding auxiliary entries
+keeps the working macOS entry visible while pushing the recovery ones behind
+**Spacebar** (Extended Mode). Nothing is deleted — the recovery is still
+reachable.
+
+### 4.2 The current picker (internal SSD)
+
+```
+macOS 15 (internal SSD)              ← our static entry
+Macintosh HD                         ← auto-scanned macOS 15
+1401: Remove NVIDIA driver
+1401: Start once without NVIDIA driver
+Reset NVRAM
+```
+Spacebar reveals the recovery entries.
+
+### 4.3 The static entry (and the path syntax)
+
+The auto-scanned `Macintosh HD` entry was observed to *disappear intermittently*
+(an APFS/Preboot scan race), so a static entry was added as a deterministic
+fallback:
+
+```
+PciRoot(0x0)/Pci(0x1,0x3)/Pci(0x0,0x1)/Sata(0x1,0xFFFF,0x0)/HD(1,GPT,DF07E8EC-4435-43CC-B9BC-97D89DC45A54,0x28,0x64000)/VenMedia(BE74FCF7-0B7C-49F3-9147-01F4042E6842,A6D60DDC4C14554EA50BD8AC46B6DCF4)/\F9BDB3AC-C66E-4A41-8464-405CFF023881\System\Library\CoreServices\boot.efi
+```
+
+**The file part uses backslashes.** OpenCore does *not* validate custom entry
+paths ("*these values are not checked*"), so a forward-slash variant silently
+produces an entry that cannot boot.
+
+### 4.4 The "Macintosh HD (dmg)" mystery
+
+Early on, the picker offered `Macintosh HD (dmg)` — the *installerOS* chain —
+and that entry reached the desktop when the plain `Macintosh HD` would not.
+That was the installer volume group in the Preboot, not a broken entry; it
+disappeared once the internal SSD's OpenCore was booted directly.
+
+### 4.5 OpenCore stopped writing its boot logs (and why)
+
+Logs on both ESPs stopped at ~16:50 even though boots continued. Cause:
+**macOS (and the 1401 app) wrote to the ESP**, leaving the FAT32 dirty, and
+OpenCore silently fails to write its log to a dirty filesystem. Fix: `fsck_msdos -y`
+the ESP after unmounting it, before a boot whose log matters. This is also why
+the `2026-12-05-173044` log we eventually read is stamped in **UTC** (17:30 UTC =
+23:30 IST) — do not confuse the file timestamps with local time.
+
+---
+
+## 5. The macOS host quirks that cost time
+
+### 5.1 `python3` is a trap
+
+`python3` on the Mac is only the Xcode Command Line Tools stub and triggers a
+multi-gigabyte download. Use `plutil` / `PlistBuddy` there. Python is fine on
+the Lenovo (3.12.10) — all the plist surgery was done there and pushed over.
+
+### 5.2 Mounting the internal ESP
+
+```
+sudo fsck_msdos -y /dev/disk0s1
+sudo mount_msdos /dev/disk0s1 /tmp/efi
+```
+
+- `diskutil mount disk0s1` **fails for a non-root user** ("Volume on disk0s1
+  failed to mount").
+- `mount_msdos` **does not support `-o uid=`/`gid=`** ("option not supported").
+  To make the mount writable by the normal user afterwards: `chmod -R a+rwX
+  /tmp/efi` as root (the mount is then usable for edits over SSH).
+- `mount` reports the mount point as `/private/tmp/efi` (macOS symlinks
+  `/tmp` → `/private/tmp`), which matters when scripting around it.
+
+### 5.3 `SSDT-HPET.aml` is not a real AML file
+
+The file on the stick is **plain ASL source text** (366 bytes), not compiled
+AML. OpenCore rejects it ("Failed to add ACPI SSDT-HPET.aml - Invalid
+Parameter", "Inserted ACPI table has length mismatch"). It is **disabled** in
+the config now. It is only needed for a Darwin 21 (Monterey) recovery, which
+still cannot boot here. No compiled copy was found upstream (dortania tree
+empty, OcBinaryData 404). A real one would have to be compiled locally.
+
+### 5.4 The 1401 app edits *every* OpenCore it finds
+
+The app rewrites `boot-args` in all OpenCore configs it discovers, on every
+launch, and it adds `nullmoth-remove` to `NVRAM → Delete`. That is the source
+of the repeated freezes. The stick's config is deliberately left out of the
+app's reach by keeping the GPU values out of it.
+
+### 5.5 `nvram` writes from macOS are unreliable
+
+`nvram boot-args=…` from inside macOS does not stick. Use the config's
+`NVRAM.Add` + `NVRAM.Delete` pair; OpenCore rewrites the value at every boot.
+
+### 5.6 Scripts must be LF without BOM
+
+BOM breaks `bash`; CRLF breaks `sed` and Apple tooling. Every script written
+for the Mac is stored UTF‑8, no BOM, LF, and `.gitattributes` pins
+`* text=auto eol=lf` so a clone on Windows cannot reintroduce CRLF.
+
+---
+
+## 6. The Wi-Fi story
+
+### 6.1 The original stack
+
+| Piece | Role |
+|---|---|
+| `RtWlanU.kext` + `RtWlanU1827.kext` | Realtek's vendor driver (wpa_supplicant based) |
+| `StatusBarApp` (Realtek's own menu bar app, `/Users/pk/StatusBarApp`) | scans, joins, shows status |
+| `RtWlanHelper` | privileged helper the app calls via `/usr/bin/sudo` |
+| `/Library/Application Support/mcode-wifi/profile1x.rtl` | root-only `wpa_supplicant` profile (SSID + PSK) |
+| `/Library/LaunchDaemons/com.mcode.wifi.plist` → `~/mcode-wifi-daemon.sh` | our root daemon: every 20 s, if the interface has no IP and no supplicant runs, start one and request DHCP |
+
+The daemon worked: **12 boots out of 12 connected** (23:48, 00:15, 01:05, 05:35, 12:50, 14:30, 15:20, 16:20, 17:15, 17:55, 18:30, 21:00 …).
+
+### 6.2 The complaint, and why it happened
+
+*Click the dongle icon → "Pro 5G by Wi-Fi is not connected"; click the network →
+it asks for the password. Every time, after every reboot.*
+
+Investigation:
+
+- The app's saved-network list **did not exist**: no `ProfilesList.plist`
+  anywhere on disk, no keychain item for `Pro 5G`, and the app's own
+  preferences domain `com.realtek.utility.statusbar` had never been written.
+- The app's log strings explain the flow: `joinNetwork[2]: Password get failed`
+  → it asks its helper for the stored credential, the helper has none, so it
+  prompts. **Apply** in the Profiles window was a **no-op** — no admin password
+  was even requested, so the helper's privileged write never ran.
+- The status line reflects the app's **own** supplicant session. The daemon's
+  session keeps the link up, but the app cannot see it — which is why it said
+  "not connected" while the machine was online.
+- `networksetup` can never help here: with the vendor driver `en1` is not an
+  AirPort interface ("en1 is not a Wi-Fi interface",
+  "All Wi-Fi network services are disabled"), so `networksetup -setairportnetwork`
+  always fails and macOS's own Wi-Fi menu stays empty.
+
+### 6.3 The real solution (found by research)
+
+`github.com/zexry619/RTL8188EAirport` — a **native IO80211/Airport** kernel
+extension (itlwm frontend + OpenBSD `urtwn` HAL). Its IOKit personalities
+include one dedicated to our adapter:
+
+```
+RTL8188EUSWrapper_Realtek   idVendor 3034 (0x0BDA)   idProduct 33145 (0x8179)
+```
+
+Because it attaches to Apple's own `IO80211Family`, **macOS stores the password
+in the keychain and auto-joins** — the whole third-party stack (status bar app,
+helper, `wpa_supplicant` profile, custom daemon) becomes unnecessary.
+
+- v0.9.10, release archive SHA‑256
+  `566f3186a9582eed0deb25ad048d7e2afb08e588f17c88389b7466142fab6428`
+- Kext binary SHA‑256 `c32d7a6dd2548075e616a3be6981b4aacef60f136fec0074fb6078f64691e373`
+- Built and benchmarked on macOS 15.8.1 Sequoia (we run 15.8.3)
+- Its README names our kexts as the conflict: *"remove `RtWlanU.kext` or
+  `RtWlanU1827.kext` … Having both loaded simultaneously will cause device
+  access conflicts."*
+
+The alternative found in the same search,
+`github.com/chris1111/macOS-RTL-WIFI` 1.1.3, also remembers and auto-rejoins,
+but it keeps a third-party menu bar app, exposes the adapter as an
+Ethernet-style service rather than in macOS's Wi-Fi menu, and its notes flag a
+DHCP problem on RTL8188EU dongles. The native Airport driver was chosen.
+
+### 6.4 Known limitation of the old stack, kept for the record
+
+The original daemon only started a supplicant when **none** was running. The app
+kills the running supplicant when you click a network, so the dongle could sit
+dead for as long as it took to notice — it stayed down for **10+ minutes** on
+2026-12-06. The hardened daemon (`06-tools/mcode-wifi-daemon.sh`) recycles a
+running-but-stuck supplicant after 180 s without an IP.
+
+---
+
+## 7. Repository
+
+`PawanKumar-Dev/hackintosh-amd` — the project kit: OpenCore EFI, kexts, the
+NullMoth driver setup, the Wi-Fi tooling, and the rules.
+
+- The repository originally held an unrelated WordPress theme (`be_theme`).
+  `main` was force-pushed to the Hackintosh project as requested; the theme's
+  history was parked on `backup/be_theme-main` and that branch was later
+  deleted on request — the repository now has exactly one branch, `main`.
+- `.gitignore` keeps out everything over ~100 MB (the two macOS recovery
+  `BaseSystem.dmg`s, NVIDIA's `.run`, driver tarballs) and the `_work` scratch
+  area; the fallback baseline is explicitly kept.
+- `.gitattributes` pins LF so the shell/AML scripts stay runnable on macOS.
+
+---
+
+## 8. How to reach the Mac from the Lenovo
+
+```powershell
+# run a shell script on the Mac (base64 transport, BOM/LF safe)
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Projects\hackintosh-amd\06-tools\macssh.ps1" -Script "<local>.sh"
+
+# copy a file to the Mac
+scp -i "C:\Users\Pk\AppData\Local\Temp\mcode_mac" -o BatchMode=yes "<local>" pk@10.103.143.113:/Users/pk/<name>
+
+# quick state probe
+ssh -i "C:\Users\Pk\AppData\Local\Temp\mcode_mac" -o BatchMode=yes pk@10.103.143.113 "sysctl -n kern.bootargs; cat /Library/NullMoth/driver-version; kmutil showloaded --list-only | grep nullmoth"
+```
+
+The Mac is `pk@10.103.143.113` (DHCP lease has been stable). Wi-Fi credentials
+live in `~/mcode-kit/wifi-connect.txt` on the Mac and in `E:\wifi-connect.txt`
+on the Lenovo — **never print the password**.
+
+---
+
+## 9. Verification commands that proved each step
+
+```bash
+# the GPU is really driving the display
+system_profiler SPDisplaysDataType | grep -E 'Chipset|VRAM|Metal'
+kmutil showloaded --list-only | grep nullmoth
+log show --last 10m --predicate 'process == "kernel"' | grep NVRMFBClaim
+
+# which OpenCore booted and with which args
+nvram 4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102:boot-path
+sysctl -n kern.bootargs
+
+# the driver-off flag
+nvram 7C436110-AB2A-4BBB-A880-FE41995C9F82:nullmoth-remove
+nvram nullmoth-nv-starts          # absent = the guard is happy
+
+# the OpenCore configs (mount the ESP first)
+plutil -lint /tmp/efi/EFI/BOOT/config.plist
+/usr/libexec/PlistBuddy -c "Print :NVRAM:Add:7C436110-AB2A-4BBB-A880-FE41995C9F82:boot-args" /tmp/efi/EFI/BOOT/config.plist
+```
+
+---
+
+## 10. Still open
+
+| Item | State |
+|---|---|
+| `nvfbhidpi` / scaling | the display runs 1920x1080 @ 60 Hz; HiDPI modes not configured yet |
+| BAR1 ceiling | `nvAllocVram … REFUSED — BAR1 budget spent` — the firmware only offers a 64 MB BAR1. Enabling **Above 4G Decoding** + **Resizable BAR** in the BIOS would fix it. Cosmetic today, a performance limit under load |
+| 929 GB volume | the stick's `MACOS-SETUP` exFAT partition is to be reformatted as APFS — **deferred by the user's decision** so the macOS installer payload stays on the stick |
+| Recovery | the Darwin 21 recovery still cannot boot (needs a real compiled `SSDT-HPET.aml`). The macOS 15.8.3 recovery entry is hidden behind Spacebar but should work now that the invalid HPET table is disabled |
+| Driver version | NullMoth 3.2 installed; 3.2 fixed the freeze. Upstream keeps moving — re-check the changelog before assuming 3.2 is current |
