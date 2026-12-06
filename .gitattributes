@@ -1,0 +1,18 @@
+# Keep line endings as LF everywhere: the macOS side of this project runs
+# these scripts directly, and CRLF breaks bash, sed and Apple's tooling.
+* text=auto eol=lf
+
+# Binaries - never touched by the line-ending filters.
+*.efi binary
+*.icns binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.dylib binary
+*.exe binary
+*.dmg binary
+*.run binary
+*.app/** binary
+*.kext/** binary
+*.bundle/** binary

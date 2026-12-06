@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------------------
+# Large / re-downloadable binaries - GitHub rejects files over 100 MB and
+# these are all obtainable again (OpenCore release, macOS recovery images,
+# the NVIDIA driver package).
+# ---------------------------------------------------------------------------
+*.dmg
+*.run
+*.tar.gz
+*.zip
+*.img
+*.iso
+
+# ---------------------------------------------------------------------------
+# Working scratch: extracted driver payloads, upstream source checkouts,
+# temporary copies of configs while editing them.
+# ---------------------------------------------------------------------------
+_work/nm32/
+_work/upstream/
+_work/rmfix/
+_work/internal/
+_work/internal-patched/
+_work/safe-baseline/*.plist.bak-*
+
+# The 3.x driver tarballs and the NVIDIA .run kept as "preserve" copies.
+_preserve/NullMoth/*.run
+_preserve/NullMoth/*.tar.gz
+_preserve/NullMoth/pkgroot/
+
+# ---------------------------------------------------------------------------
+# Machine-generated boot artefacts (OpenCore logs, kernel panics) - these are
+# per-boot and can be hundreds of KB each.
+# ---------------------------------------------------------------------------
+opencore-*.txt
+panic-*.txt
+*.log
+
+# ---------------------------------------------------------------------------
+# macOS / editor / OS noise
+# ---------------------------------------------------------------------------
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+*.swp
+*~

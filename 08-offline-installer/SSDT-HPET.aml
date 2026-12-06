@@ -1,0 +1,12 @@
+DefinitionBlock ("", "SSDT-HPET", 2, "ACDT2008", "SSDT-HPET  1")
+{
+    Device (HPET)
+    {
+        Name (_HID, "ACPI0006")
+        Name (_CID, "PNP0A08")
+        Name (_UID, 0x00)
+        Name (_STA, 0x0F)
+        Name (XMID, 0x00)
+        Name (_CRS, ResourceTemplate () { Memory32Fixed (ResourceConsumer, 0xFEC00000, 0xFECFFFFF, 0x00000000, 0x10000000) })
+    }
+}
