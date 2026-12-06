@@ -135,28 +135,32 @@ boot, the recovery path is the stick's picker.
 
 The dongle is a Realtek RTL8188EUS, USB ID **0bda:8179**.
 
-- **Internal SSD** → native Airport kext `RTL8188EAirport.kext`
-  (github.com/zexry619/RTL8188EAirport, v0.9.10, SHA-256
-  `566f3186a9582eed0deb25ad048d7e2afb08e588f17c88389b7466142fab6428` for
-  the release archive). It is installed **only** as an OpenCore injection
-  (`EFI/OC/Kexts` + `Kernel → Add`); it is **not** in `/Library/Extensions`,
-  so there is no AuxKC copy and no double load.
-  `RtWlanU.kext` / `RtWlanU1827.kext` must NOT be in the EFI's
-  `Kernel → Add` nor in `/Library/Extensions` while it is installed: both
-  loaded at once means device access conflicts.
-- **USB stick** → keeps `RtWlanU.kext` + `RtWlanU1827.kext` in its own EFI on
-  purpose: it is the fallback, and if the native driver misbehaves you boot
-  the stick and still have Wi-Fi. Do not "clean up" the stick's kexts.
-- The Realtek `StatusBarApp` (menu bar app, `/Users/pk/StatusBarApp`) and the
-  custom root daemon `/Library/LaunchDaemons/com.mcode.wifi.plist` (script
-  `~/mcode-wifi-daemon.sh`) were the old vendor-driver workaround. Both are
-  retired on the internal SSD; the daemon plist is kept as
-  `com.mcode.wifi.plist.disabled-<timestamp>` and can be re-enabled.
+**The final, working arrangement (verified 2026-12-06): the VENDOR Realtek
+driver on BOTH ESPs.** The native Airport kext is a documented dead end and is
+installed nowhere.
+
+- **Both ESPs** inject `RtWlanU.kext` + `RtWlanU1827.kext` (`EFI/OC/Kexts` +
+  `Kernel → Add`) and the machine runs the vendor stack in
+  `/Library/Application Support/WLAN/` (its layout is below). Result: `en1`
+  is the dongle, the network service is called "802.11n NIC", it takes a DHCP
+  address, and it **re-connects by itself after an unattended cold boot** —
+  no password typed, nobody logged in.
+- **Never install the native `RTL8188EAirport.kext` next to the vendor kext.**
+  Two IO80211 providers on one adapter = device access conflicts. It is kept
+  in `05-wifi/kexts/` for reference only — not in any EFI and not in
+  `/Library/Extensions`.
+- The old custom root daemon `/Library/LaunchDaemons/com.mcode.wifi.plist`
+  (script `~/mcode-wifi-daemon.sh`) is **parked**
+  (`com.mcode.wifi.plist.disabled-<timestamp>`): the Realtek `osx` shim never
+  receives scan results, so it can never associate. Do not re-enable it.
+- The app lives at
+  `/Library/Application Support/WLAN/StatusBarApp.app`; the copy in
+  `/Users/pk/StatusBarApp` is an old leftover and is harmless.
 - Apple's own Wi-Fi stack does not own this adapter: `networksetup
   -listpreferredwirelessnetworks en1` answers "en1 is not a Wi-Fi interface"
-  with the vendor driver, and `networksetup -setairportnetwork` fails with
-  "All Wi-Fi network services are disabled". With the native kext, en1 becomes
-  a real AirPort interface and macOS's Wi-Fi menu works.
+  and `networksetup -setairportnetwork` fails with "All Wi-Fi network services
+  are disabled". The macOS Wi-Fi menu stays greyed — the vendor menu-bar app
+  is the UI. That is the accepted state.
 
 ### Native driver status (verified 2026-12-06) — it does NOT attach at boot
 
@@ -177,12 +181,11 @@ Facts, not guesses:
 - macOS 15 `kmutil` has **no `uninstall` subcommand**. Use `kmutil unload -b
   <bundle-id>` to stop a kext and `kmutil rebuild` to rebuild the auxiliary
   collection. The bundle id is `io.github.zekri.RTL8188EAirport`.
-- Consequence: the internal SSD has **no working auto-connect Wi-Fi** right
-  now. The proven auto-connect path is still the vendor driver +
-  `mcode-wifi-daemon.sh` (wpa_supplicant + the saved profile, no prompt),
-  which the stick still has. Reverting is one script:
-  `06-tools/mcode-revert-wifi.sh` (restores the internal SSD's
-  `config.plist.bak-nativewifi-*`).
+- Consequence: the native driver was **abandoned**. The internal SSD was
+  reverted to the vendor driver — `06-tools/mcode-revert-wifi.sh` restores the
+  internal SSD's `config.plist.bak-nativewifi-*` — and the auto-connect now
+  works on **both** ESPs. Do not go back down this road: it is a dead end that
+  was walked to the end.
 
 ### The vendor driver's install layout (the real cause of "it forgets")
 
@@ -272,8 +275,9 @@ does not attach it is unreachable. Two channels that do not need SSH:
   fetches and runs them; the script uploads its own output and prints the URL.
   Helpers: `06-tools/mcode-remote-diag.sh`, `06-tools/mcode-up.sh`.
 - **The USB stick** — its exFAT data partition (`/Volumes/MACOS-SETUP` on the
-  Mac, `E:` on the Lenovo) carries scripts in and reports out. Staged files
-  live there: `mcode-up.sh`, `mcode-revert-wifi.sh`,
+  Mac) carries scripts in and reports out. The stick lives in the **Mac**, so
+  the Lenovo has no `E:` drive any more; stage files with `scp` instead.
+  Staged files live on the stick: `mcode-up.sh`, `mcode-revert-wifi.sh`,
   `mcode-native-wifi-reload.sh`, `mcode-remote-diag.sh`.
 - **Verification** — `06-tools/mcode-up.sh` also mounts the internal SSD's
   ESP (it finds the EFI partition itself, does not assume `disk0s1`) and
@@ -373,5 +377,8 @@ scp -i "C:\Users\Pk\AppData\Local\Temp\mcode_mac" -o BatchMode=yes "<local>" pk@
 ssh -i "C:\Users\Pk\AppData\Local\Temp\mcode_mac" -o BatchMode=yes pk@10.103.143.113 "sysctl -n kern.bootargs; cat /Library/NullMoth/driver-version; kextstat | grep -i nullmoth"
 ```
 
-Wi‑Fi credentials live in `E:\wifi-connect.txt` / `E:\wifi-connect.sh` on the
-Lenovo — never print the password value in replies.
+Wi‑Fi credentials live on the **Mac** (`/Users/pk/mcode-kit/wifi-connect.txt`)
+and on the **stick** (`/Volumes/MACOS-SETUP/wifi-connect.txt`) — never print
+the password value in replies. There is no `E:` drive on the Lenovo any more
+(the stick sits in the Mac); the Lenovo's copy was deleted after the
+credential purge.

@@ -159,7 +159,8 @@ EAP: EAP entering state DISABLED
 ifconfig en1 | grep -E 'inet |status'
 networksetup -listallnetworkservices      # "802.11n NIC" is the Realtek one
 
-# the profile store (must be an NSKeyedArchiver plist, 2263 bytes)
+# the profile store (must be an NSKeyedArchiver plist; the app rewrites it,
+# so the byte count changes — 2286 bytes at the last check)
 sudo plutil -p "/Library/Application Support/WLAN/com.realtek.utility.wifi/ProfilesList.plist" | head -3
 
 # the app's own decisions
