@@ -30,6 +30,32 @@ copies (byte-identical to the live stick), the cached internal-SSD config
 `ScanPolicy 0`, the custom entry, `SSDT-HPET` disabled, the IONDRVSupport
 block) and the repository itself. Last run: **86 passed, 0 failed**.
 
+### `verify-clone.py` — check that a fresh clone renders and works
+
+```powershell
+git clone https://github.com/PawanKumar-Dev/hackintosh-amd.git
+python 06-tools/verify-clone.py
+```
+
+Checks the image formats against their extensions, every relative markdown
+link and table, the screenshot index, the shell scripts (no BOM, LF endings,
+`bash -n`) and the python helpers. Last run against the `v1.0.0` tag:
+**0 failures, 0 warnings**.
+
+### `verify-release.py` — check a published release
+
+```powershell
+python 06-tools/verify-release.py
+```
+
+Reads the release metadata from the GitHub API (using the credential already
+in the Windows credential manager — the token is never printed), downloads
+both source archives, and proves that they contain **exactly** the tracked
+files of the tag, that `README.md` is byte-identical to the clone, and that
+the tagged tree still passes `verify-clone.py`. Run against `v1.0.0`:
+release published and final, both archives complete (800 files), 0 failures.
+
+
 ### `mcode-native-wifi-diag.sh` / `mcode-remote-diag.sh` — on the Mac
 
 Read-only. They report the loaded kexts, the USB bus, the driver's own log
