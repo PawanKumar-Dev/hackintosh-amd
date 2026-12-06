@@ -74,8 +74,9 @@ Misc.Boot.HideAuxiliary = true      Misc.Boot.Timeout = 120
 Misc.Security.ScanPolicy = 0        SecureBootModel = Disabled
 Kernel.Block = com.apple.iokit.IONDRVSupport / Exclude / enabled
 Kernel.Add   = Lilu, WhateverGreen, VirtualSMC, AppleALC, AMFIPass,
-               USBToolBox, UTBMap, AppleMCEReporterDisabler, CtlnaAHCIPort,
-               RealtekRTL8111, RestrictEvents, SMCSuperIO, RTL8188EAirport
+               USBToolBox, RtWlanU, RtWlanU1827, UTBMap,
+               AppleMCEReporterDisabler, CtlnaAHCIPort, RealtekRTL8111,
+               RestrictEvents, SMCSuperIO
 Misc.Boot.Entries = "macOS 15 (internal SSD" (static device path, see §5.4)
 Tools = "1401: Remove NVIDIA driver", "1401: Start once without NVIDIA driver"
 ```
@@ -88,7 +89,7 @@ owned by `NVRM/NVRMDisplay/NVRMFramebuffer/AGPM`, `IONDRVFramebuffer` blocked.
 ```
 boot-args = -v keepsyms=1 alcid=1 npci=0x2000 nv_disable=1 gfxrst=4 -nvoff
 ScanPolicy = 0        HideAuxiliary = false      (full picker, recovery reachable)
-Kernel.Add = … RtWlanU.kext, RtWlanU1827.kext …      (vendor Wi-Fi kept here)
+Kernel.Add = … RtWlanU.kext, RtWlanU1827.kext …      (the vendor Wi-Fi driver, on both ESPs)
 NVRAM.Delete = boot-args, ForceDisplayRotationInEFI, csr-active-config
                                        (NO nullmoth-remove -> the removal tools still work)
 ```
@@ -101,15 +102,21 @@ untouched by GPU experiments. Baseline copies of both configs are kept at
 
 ### 2.4 Wi-Fi
 
-- **Internal SSD** → `RTL8188EAirport.kext` v0.9.10, a native IO80211/Airport
-  provider. macOS owns the dongle, stores the password in the keychain and
-  auto-joins. No status bar app, no daemon, no profile file.
-- **USB stick** → keeps `RtWlanU.kext` + `RtWlanU1827.kext` on purpose: if the
-  native driver misbehaves, booting the stick still gives Wi-Fi.
-- Retired on the internal SSD: the Realtek `StatusBarApp` login item and the
-  root daemon `/Library/LaunchDaemons/com.mcode.wifi.plist`
-  (script `~/mcode-wifi-daemon.sh`), whose plist is kept as
-  `com.mcode.wifi.plist.disabled-<timestamp>`.
+- **Both ESPs** → the **vendor Realtek driver** (`RtWlanU.kext` +
+  `RtWlanU1827.kext`, injected by OpenCore) plus the vendor stack in
+  `/Library/Application Support/WLAN/`: `StatusBarApp.app` (the user
+  LaunchAgent `WlanAC`), `RtWlanHelper` (the root LaunchDaemon
+  `Wlan.SoftwareDaemon`), the archived profile store and the generated
+  `profile1x.rtl`. Result: `en1` is the dongle, the network service is called
+  "802.11n NIC", it takes a DHCP address, and it **re-connects by itself**
+  after an unattended cold boot.
+- The **native** `RTL8188EAirport.kext` v0.9.10 was tried and **abandoned** —
+  it loads but never attaches at boot (§6). It is kept in `05-wifi/kexts/` for
+  reference only and is installed nowhere.
+- Parked: our own `com.mcode.wifi` daemon
+  (`/Library/LaunchDaemons/com.mcode.wifi.plist.disabled-<timestamp>`, script
+  `~/mcode-wifi-daemon.sh`) — the Realtek `osx` shim never receives scan
+  results, so it can never associate.
 
 ---
 
