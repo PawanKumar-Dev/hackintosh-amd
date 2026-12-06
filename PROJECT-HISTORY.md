@@ -884,11 +884,18 @@ machine, after the release and the handover document were published.
 
 * `verify-clone.py` → 0 failures, 0 warnings.
 * `verify-release.py` → 0 failures; both source archives contain exactly the
-  798 tagged files (the tag was rewritten during the purge, so the two
-  credential files are not in it); `README.md` is byte-identical to the clone.
-* The credential purge re-checked from a **fresh clone**: **27 commits
+  738 tagged files (the tag was rewritten during the purge and then moved to
+  the clean tip, so neither the two credential files nor the `_work/` scratch
+  are in it); `README.md` is byte-identical to the clone.
+* The credential purge re-checked from a **fresh clone**: **28 commits
   scanned, 0 hits**, working tree clean, `origin/main == HEAD`.
 * 20 checksum files verified, 0 mismatched.
+* The **published archives themselves** were scanned for the password (every
+  blob of the tag, and both downloaded release archives): **0 hits**.
+* The `v1.0.0` **tag was moved to the clean tip**. The old tag still shipped
+  the 74 `_work/` scratch scripts and one `__pycache__` `.pyc` that had
+  already been removed from `main`; the archives now contain exactly the
+  **738** tracked files of the tag.
 
 **Machine side — green.**
 

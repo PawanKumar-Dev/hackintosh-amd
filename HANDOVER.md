@@ -250,9 +250,11 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
   an unattended cold boot, `nullmoth-remove` absent, the driver-off guard
   happy.
 
-**The credential purge is proven by a fresh clone**: 27 commits scanned, 0
+**The credential purge is proven by a fresh clone**: 28 commits scanned, 0
 hits, working tree clean, `origin/main == HEAD`. The release's two source
-archives contain exactly the 798 tagged files.
+archives contain exactly the **738** tracked files of the tag — the tag was
+moved to the clean tip, so the published release ships the same tree as the
+repository (no `_work/` scratch, no `__pycache__`).
 
 ---
 
