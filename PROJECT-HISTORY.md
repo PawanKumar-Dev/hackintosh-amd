@@ -884,9 +884,10 @@ machine, after the release and the handover document were published.
 
 * `verify-clone.py` → 0 failures, 0 warnings.
 * `verify-release.py` → 0 failures; both source archives contain exactly the
-  800 tagged files; `README.md` is byte-identical to the clone.
+  798 tagged files (the tag was rewritten during the purge, so the two
+  credential files are not in it); `README.md` is byte-identical to the clone.
 * The credential purge re-checked from a **fresh clone**: **27 commits
-  scanned, 0 hits**, working tree clean, `origin/main == HEAD` (`05690da`).
+  scanned, 0 hits**, working tree clean, `origin/main == HEAD`.
 * 20 checksum files verified, 0 mismatched.
 
 **Machine side — green.**

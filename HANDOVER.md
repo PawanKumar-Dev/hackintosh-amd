@@ -252,7 +252,7 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 
 **The credential purge is proven by a fresh clone**: 27 commits scanned, 0
 hits, working tree clean, `origin/main == HEAD`. The release's two source
-archives contain exactly the 800 tagged files.
+archives contain exactly the 798 tagged files.
 
 ---
 
