@@ -6,6 +6,23 @@ Collected 2026-11-05. Total ~1.5 GB **including the macOS 15.8 Sequoia recovery 
 > ℹ️ This folder lives at `C:\Projects\hackintosh-amd`, outside any web root. Keep it that way —
 > it contains a macOS image and binaries that shouldn't be served by Apache.
 
+> ℹ️ **This document is the build guide.** The machine is built and working; for the
+> deep dives, the failure log and the screenshots, start at **[README.md](README.md)**
+> and **[docs/](docs/)**:
+>
+> | | |
+> |---|---|
+> | [README.md](README.md) | the landing page: the machine, the verified end state, the three findings that cost the most time |
+> | [docs/01-hardware-and-build.md](docs/01-hardware-and-build.md) | the hardware, the two ESPs, why macOS boots on AMD at all |
+> | [docs/02-opencore-configuration.md](docs/02-opencore-configuration.md) | the verified OpenCore configuration and the picker pitfalls |
+> | [docs/03-gpu-nulmoth.md](docs/03-gpu-nulmoth.md) | the GPU story: the 5 MB display, the driver-off flag, the BAR ceiling |
+> | [docs/04-wifi-realtek.md](docs/04-wifi-realtek.md) | the Wi-Fi story: the vendor stack, the wrong turn, the fix |
+> | [docs/05-troubleshooting-log.md](docs/05-troubleshooting-log.md) | the chronological log, dead ends included |
+> | [docs/06-tools-reference.md](docs/06-tools-reference.md) | every script, what it does and how to run it |
+> | [docs/screenshots/](docs/screenshots/README.md) | 33 photographs of the actual debugging session |
+> | [PROJECT-HISTORY.md](PROJECT-HISTORY.md) | the full chronicle, minute by minute |
+> | [AGENTS.md](AGENTS.md) | the rules of the road for anyone (or any agent) working on this repo |
+
 ---
 
 ## 1. What's here

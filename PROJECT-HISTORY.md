@@ -1,5 +1,12 @@
 # Project history — Hackintosh (AMD) on the Ryzen 5 1600
 
+> **This is the chronicle.** For the compiled, task-oriented deep dives see
+> **[README.md](README.md)** and **[docs/](docs/)** — in particular
+> [03-gpu-nulmoth.md](docs/03-gpu-nulmoth.md),
+> [04-wifi-realtek.md](docs/04-wifi-realtek.md) and
+> [05-troubleshooting-log.md](docs/05-troubleshooting-log.md). The session
+> screenshots are in [docs/screenshots/](docs/screenshots/README.md).
+
 Everything that was tried, what broke, why it broke, and what the machine
 looks like now. Written so a future session (or a tired human) does not have
 to rediscover any of it.
