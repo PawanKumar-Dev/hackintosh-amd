@@ -12,14 +12,11 @@
 
 # ---------------------------------------------------------------------------
 # Working scratch: extracted driver payloads, upstream source checkouts,
-# temporary copies of configs while editing them.
+# temporary copies of configs while editing them. The fallback baseline is
+# kept because it is the restore source for the USB stick's OpenCore.
 # ---------------------------------------------------------------------------
-_work/nm32/
-_work/upstream/
-_work/rmfix/
-_work/internal/
-_work/internal-patched/
-_work/safe-baseline/*.plist.bak-*
+_work/*
+!_work/safe-baseline/
 
 # The 3.x driver tarballs and the NVIDIA .run kept as "preserve" copies.
 _preserve/NullMoth/*.run

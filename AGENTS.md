@@ -125,6 +125,32 @@ boot, the recovery path is the stick's picker.
   OpenCore rejects it ("Invalid Parameter"). It is disabled in the config;
   a real compiled AML is still missing for Darwin 21 recovery.
 
+### The Wi-Fi driver split (read before touching Wi-Fi)
+
+The dongle is a Realtek RTL8188EUS, USB ID **0bda:8179**.
+
+- **Internal SSD** → native Airport kext `RTL8188EAirport.kext`
+  (github.com/zexry619/RTL8188EAirport, v0.9.10, SHA-256
+  `566f3186a9582eed0deb25ad048d7e2afb08e588f17c88389b7466142fab6428` for
+  the release archive). It is a real IO80211 provider, so macOS stores the
+  Wi-Fi password in the keychain and auto-joins — no status bar app, no
+  daemon, no password prompt. `RtWlanU.kext` / `RtWlanU1827.kext` must NOT be
+  in the EFI's `Kernel → Add` nor in `/Library/Extensions` while it is
+  installed: both loaded at once means device access conflicts.
+- **USB stick** → keeps `RtWlanU.kext` + `RtWlanU1827.kext` in its own EFI on
+  purpose: it is the fallback, and if the native driver misbehaves you boot
+  the stick and still have Wi-Fi. Do not "clean up" the stick's kexts.
+- The Realtek `StatusBarApp` (menu bar app, `/Users/pk/StatusBarApp`) and the
+  custom root daemon `/Library/LaunchDaemons/com.mcode.wifi.plist` (script
+  `~/mcode-wifi-daemon.sh`) were the old vendor-driver workaround. Both are
+  retired on the internal SSD; the daemon plist is kept as
+  `com.mcode.wifi.plist.disabled-<timestamp>` and can be re-enabled.
+- Apple's own Wi-Fi stack does not own this adapter: `networksetup
+  -listpreferredwirelessnetworks en1` answers "en1 is not a Wi-Fi interface"
+  with the vendor driver, and `networksetup -setairportnetwork` fails with
+  "All Wi-Fi network services are disabled". With the native kext, en1 becomes
+  a real AirPort interface and macOS's Wi-Fi menu works.
+
 ## Rule 4 — the NullMoth "driver off" flag
 
 The NVRAM variable `7C436110-AB2A-4BBB-A880-FE41995C9F82:nullmoth-remove`
