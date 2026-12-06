@@ -3,6 +3,12 @@
 Project root: `C:\Projects\hackintosh-amd` (Lenovo / Windows host).
 The **Ryzen PC** is a separate machine reached only over SSH from here.
 
+> **Start with [HANDOVER.md](HANDOVER.md).** It is the context summary for
+> anyone picking this project up: what the machine is, what currently works
+> and how it is verified, where every piece lives, the tools to run, the open
+> items with their diagnosis, and — most usefully — **the dead ends, so they
+> are not repeated**. These rules are the constraints that summary assumes.
+
 ## Rule 1 — the external USB stick is a fallback, never the experiment surface
 
 `MACOSOC` (the stick's FAT32 ESP, ~2 GB) must stay in a **known-good, GPU-free

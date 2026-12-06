@@ -5,7 +5,9 @@
 > [03-gpu-nulmoth.md](docs/03-gpu-nulmoth.md),
 > [04-wifi-realtek.md](docs/04-wifi-realtek.md) and
 > [05-troubleshooting-log.md](docs/05-troubleshooting-log.md). The session
-> screenshots are in [docs/screenshots/](docs/screenshots/README.md).
+> screenshots are in [docs/screenshots/](docs/screenshots/README.md), and
+> **[HANDOVER.md](HANDOVER.md)** is the context summary for anyone picking the
+> project up.
 
 Everything that was tried, what broke, why it broke, and what the machine
 looks like now. Written so a future session (or a tired human) does not have

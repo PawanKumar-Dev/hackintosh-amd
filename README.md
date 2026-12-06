@@ -24,7 +24,7 @@ on the way, so that the next person does not have to repeat them.
 | Ethernet | Realtek RTL8111 (kext `RealtekRTL8111`) |
 | Wi-Fi | Realtek RTL8188EUS USB dongle, `0bda:8179` |
 | Storage | 240 GB SATA SSD (macOS, `disk0`), 1 TB USB stick (fallback + installer payload) |
-| RAM | 16 GB |
+| RAM | 8 GB DDR4 (1333 MHz) |
 | macOS | **15.8.3 Sequoia**, SMBIOS `MacPro7,1`, SMBIOS version 2.1 |
 | Bootloader | **OpenCore 1.0.8 RELEASE** |
 
@@ -62,6 +62,7 @@ Two ESPs, deliberately different:
 
 | I want to… | read |
 |---|---|
+| **pick this project up cold** | **[HANDOVER.md](HANDOVER.md)** — the context summary: the machine, the verified state, where everything lives, the rules, the tools, the open items and the dead ends |
 | build the machine from scratch | **[START-HERE.md](START-HERE.md)** — the full build order, the installer payload, what needs the internet and what does not |
 | understand the hardware and the AMD specifics | **[docs/01-hardware-and-build.md](docs/01-hardware-and-build.md)** |
 | understand the OpenCore configuration | **[docs/02-opencore-configuration.md](docs/02-opencore-configuration.md)** |

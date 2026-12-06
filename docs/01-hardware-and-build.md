@@ -11,7 +11,7 @@
 | Wi-Fi | Realtek RTL8188EUS USB dongle `0bda:8179` | 2.4 GHz only — see [04-wifi-realtek.md](04-wifi-realtek.md) |
 | Storage | 240 GB SATA SSD | macOS lives here, `disk0`, ESP = `disk0s1` |
 | Storage | 1 TB USB stick | two partitions: `MACOSOC` (2 GB FAT32 = an OpenCore copy) and `MACOS-SETUP` (998 GB exFAT = the installer payload + tooling) |
-| RAM | 16 GB | |
+| RAM | 8 GB DDR4 | `sysctl -n hw.memsize` → 8 589 934 592 |
 
 ## The two ESPs, and why there are two
 
