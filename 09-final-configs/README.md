@@ -55,10 +55,25 @@ configuration that is running. Use the files in this folder.
 
 ## Provenance
 
-* The stick's two files were fetched from the live stick and verified against
-  the SHA-256 the machine computed (`d55bc0f2…` and `7636d864…`).
-* The internal SSD's two files were fetched from the live ESP the same way.
+All four files were fetched from the live machine and verified against the
+SHA-256 it computed for each one:
+
+| File | bytes | sha256 |
+|---|---|---|
+| `internal-OC.plist` | 48 316 | `ef1036d154daa6d852e28c35bd8c49cadf409d0a4525cf741fe028ec30ab0764` |
+| `internal-BOOT.plist` | 49 400 | `d8d83b2d330e2dfd043b3aa72b49e17875114859e04437bc5a796c3f1a1af5cf` |
+| `stick-OC.plist` | 48 076 | `7636d8645bddfd50…` |
+| `stick-BOOT.plist` | 49 160 | `d55bc0f2065cd355…` |
+
+* The internal SSD's files were read off its mounted ESP
+  (`/private/tmp/efi/EFI/…`) — that is the configuration that booted the
+  machine on 2026-12-06 with the GPU at 4 GB / Metal 3 and the dongle
+  connected by itself.
+* The stick's files were read off the stick's own `MACOSOC` partition.
 * `06-tools/verify-all.py` re-checks the essential invariants of the stick's
   copy (no GPU boot-args, `-v` kept, `nullmoth-remove` absent from the
   `Delete` list, `csr` untouched, `ScanPolicy 0`, vendor kexts injected, the
   native kext absent).
+* The stick's two files are identical to the baseline copies in
+  `_work/safe-baseline/` — the fallback has not drifted from its baseline.
+
