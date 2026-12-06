@@ -64,7 +64,7 @@ for p in /dev/disk*s1; do
   [ -z "$info" ] && continue
   mp=$(echo "$info" | awk -F': *' '/Mount Point/{print $2}')
   [ "$mp" = "/Volumes/MACOSOC" ] && continue
-  echo "$info" | grep -q "EFI (FAT)" || continue
+  echo "$info" | grep -q "Volume Name: EFI" || continue
   echo "  candidate: $p (mounted at: ${mp:-none})"
   sudo mkdir -p /private/tmp/efi
   if ! mount | grep -q 'on /private/tmp/efi '; then

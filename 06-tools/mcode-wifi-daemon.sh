@@ -17,19 +17,44 @@ STALE=9            # 9 iterations * 20 s = 180 s before a running supplicant is 
 log(){ echo "$(date '+%F %T') $*" >> "$LOG"; }
 
 find_iface(){
-  local n a
-  for d in /sys/class/net/*; do
-    n=$(basename "$d")
-    a=$(cat "$d/address" 2>/dev/null)
-    if [ "$a" = "$MAC" ]; then echo "$n"; return; fi
+  # 1. the hardware port of the Realtek adapter (its name carries a space,
+  #    so match the whole "Hardware Port:" line instead of a field)
+  local port dev
+  port=$(networksetup -listallhardwareports 2>/dev/null \
+          | sed -n 's/^Hardware Port: *//p' \
+          | grep -i -m1 -e '802\.11n' -e 'Wireless' -e 'Wi-Fi')
+  if [ -n "$port" ]; then
+    dev=$(networksetup -listallhardwareports 2>/dev/null \
+          | awk -v p="Hardware Port: $port" '$0==p{f=1;next} f&&/^Device:/{print $2;exit}')
+    if [ -n "$dev" ] && ifconfig "$dev" >/dev/null 2>&1; then echo "$dev"; return; fi
+  fi
+  # 2. any interface that carries the dongle's MAC
+  local i a
+  for i in $(ifconfig -l 2>/dev/null); do
+    a=$(ifconfig "$i" 2>/dev/null | awk '/ether /{print $2}')
+    [ "$a" = "$MAC" ] && { echo "$i"; return; }
   done
-  networksetup -listallhardwareports 2>/dev/null | awk '/802.11n NIC/{getline; print $2; exit}'
+  # 3. last resort: the first en* that is up
+  for i in $(ifconfig -l 2>/dev/null | tr ' ' '\n' | grep '^en'); do
+    if ifconfig "$i" 2>/dev/null | grep -q 'status: active'; then echo "$i"; return; fi
+  done
 }
 
 has_ip(){ ifconfig "$1" 2>/dev/null | grep -c 'inet '; }
 
 while true; do
   IF=$(find_iface)
+  if [ -z "$IF" ]; then
+    # log the state once, not every 20 s
+    if [ "${LAST:-}" != "none" ]; then
+      LAST=none
+      log "no Wi-Fi interface found - hardware ports: $(networksetup -listallhardwareports 2>/dev/null | sed -n 's/^Hardware Port: *//p' | tr '\n' '|')"
+      log "interfaces: $(ifconfig -l 2>/dev/null | tr ' ' ' ')"
+    fi
+  elif [ "${LAST:-}" != "$IF" ]; then
+    LAST="$IF"
+    log "using interface $IF"
+  fi
   if [ -n "$IF" ] && [ -f "$CONF" ]; then
     if [ "$(has_ip "$IF")" -eq 0 ]; then
       NOPIP=$((NOPIP+1))

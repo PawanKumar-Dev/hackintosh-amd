@@ -490,9 +490,177 @@ Three channels were set up on 2026-12-06 so the work can continue without SSH:
 Not verifiable from the Lenovo while the Mac is dark: the live contents of the
 internal SSD's ESP, the driver log, and whether the dongle enumerates at all.
 
+### 6.8 The Realtek stack, decoded (2026-12-06)
+
+The vendor's "Wireless Network Utility" is not a driver plus a menu bar app. It
+is a three-part system with a strict install layout, and **none of it was
+present on this machine** — which is the real reason the network was forgotten
+after every reboot:
+
+```
+/Library/Application Support/WLAN/StatusBarApp.app      the app (wpa_supplicant + UnPref inside)
+/Library/Application Support/WLAN/RtWlanHelper           root, mode 4755 (setuid)
+/Library/Application Support/WLAN/ProfilesList.plist     the saved networks
+/Library/Application Support/WLAN/profile1x.rtl          the generated wpa profile
+/Library/Application Support/WLAN/com.realtek.utility.wifi/wifiUtility.plist
+                                                         the app's own prefs ("Last Network", language)
+/Library/Application Support/WLAN/com.realtek.utility.wifi/<mac>rfoff.rtl
+                                                         the per-adapter RF state
+/Library/LaunchDaemons/Wlan.SoftwareDaemon.plist        runs the helper as root
+/Library/LaunchAgents/WlanAC.plist                       runs the app at login
+```
+
+The app talks to the helper over the Mach port
+`com.realtek.utility.daemon.cfport` and to its own `wpa_supplicant` over
+`/var/tmp/com.realtek.utility.statusbar.socket`. The helper owns the profile
+table (`initWifiProfiles`, `getDefaultProfileName`, `storeWiFiProfile`) and the
+association (`setApplyProfileInfo`, `WirelessAssociate`).
+
+How the pieces were found:
+
+- the helper's and app's `strings` gave the paths, the profile format and the
+  profile-state names (`initWifiProfile:[VALID]` vs `[DEFAULT]`);
+- the vendor's own `Uninstall.command` (inside the app bundle) confirmed the
+  layout — it removes `/Library/Application Support/WLAN` and
+  `/Library/LaunchAgents/Wlan*.plist`;
+- the app's own log (`~/Library/Logs/WlanAC.err.log`) then narrated its
+  decisions: `EnableClientUtility::_lastNetStack lastObject]=Pro 5G`,
+  `ERROR!! LastNetStack(Pro 5G)/Profile() mismatch`,
+  `UpdateAssociatedNetwork :: missing connection item ( Pro 5G )`.
+
+Three install traps, each one diagnosed from a log line:
+
+| Trap | Symptom | Fix |
+|---|---|---|
+| `cp -R` breaks the bundle seal | `a sealed resource is missing or invalid`, `bAppSigned=0` | `sudo codesign --force --deep --sign - "<app>"` |
+| agent logs under `/var/log` | `last exit code = 78: EX_CONFIG` | `StandardOutPath` must be user-writable (`~/Library/Logs/`) |
+| missing aux directory | app aborts at `initWithPath:` | create `com.realtek.utility.wifi`, owned by the user |
+
+The profile format is the app's own (`/tmp/555.plist`, written when the user
+types the password):
+
+```xml
+<dict>
+  <key>Pro 5G</key>
+  <dict>
+    <key>Channel</key><integer>1</integer>
+    <key>NetworkType</key><false/>
+    <key>Password</key><string>…</string>
+    <key>PreferrAuth_Encry</key><integer>6</integer>
+    <key>profilesState</key><integer>1</integer>
+  </dict>
+</dict>
+```
+
+**…and that is not the store.** The file the app reads back is
+`/Library/Application Support/WLAN/com.realtek.utility.wifi/ProfilesList.plist`,
+and it is an **NSKeyedArchiver** plist (2263 bytes, `$archiver =
+NSKeyedArchiver`, the SSID as `NS.keys`/`NS.objects` pairs). Every
+hand-written plain-dictionary plist — in the aux directory, in
+`/Library/Application Support/WLAN/`, in the app bundle, in `/var/tmp`, in
+`~/Library/…`, with the SSID as the top-level key, with `RealtekProfiles` or
+`WiFiProfiles` as the top-level key, with `profilesState` 1/2/3/4, with the
+profile nested under the BSSID — was **silently ignored**: the app loaded an
+empty table, logged `ERROR!! LastNetStack(Pro 5G)/Profile() mismatch` and
+asked for the password on every boot.
+
+Only the app itself can write that archive. When the user finally typed the
+password into the app's own join dialog, the trail showed the whole vendor
+sequence run for the first time:
+
+```
+12:31:08 storeWiFiProfile:: addSSID:Pro 5G, CurrentDefaultProfile=Pro 5G
+12:31:08 winCtrl_inputPasswordAndLink::BSSID: 023561553303
+12:31:08 setApplyProfileInfo::Case 3
+12:31:08 ApplyTheProfileAndTryToConnect ===>
+12:31:08 [CYC] ApplyTheProfileAndTryToConnect(): stopWpaSupplicant!
+12:31:09 WirelessAssoc(): WPA/WPA2
+12:31:09 Disconnected => Connected
+12:31:09 UpdateAssociatedNetwork:: Pro 5G [3] ==> [3]      ← the connection item exists
+12:31:09 setDefaultProfileState::Pro 5G , State:1          ← the default profile is set
+```
+
+and the archived store appeared in the aux directory with the right size and
+mtime. So the fix for "it forgets every reboot" was never a driver, a daemon
+or a profile file: it was **the app's own install layout plus letting the app
+write its own profile store**.
+
+Also established: the helper's `wpa_supplicant` shim cannot associate on its
+own (100 ms scan, the driver never reports results, the link stays
+`Unauthorized`), so our old daemon was never a real auto-connect mechanism —
+the vendor's app + saved profile is.
+
+### 6.9 The GPU and Wi-Fi now coexist on the internal SSD
+
+The internal SSD's OpenCore was reverted to the vendor Wi-Fi driver by
+restoring the pre-swap backups (`config.plist.bak-nativewifi-20261206-100954`),
+which carry the **GPU configuration unchanged**:
+
+```
+boot-args : -v keepsyms=1 alcid=1 npci=0x2000 gfxrst=4 nvfb=1 nvaccel=1 nvfbheads=4
+            -nvkmsnosmooth amfi_get_out_of_my_way=0x1 amfi=0x80
+            ipc_control_port_options=0 nvrmsettle=10000
+csr       : 0x0A43
+Delete    : boot-args, ForceDisplayRotationInEFI, csr-active-config, nullmoth-remove
+Kernel:Add: … RtWlanU.kext, RtWlanU1827.kext …
+HideAuxiliary: true   ScanPolicy: 0   SSDT-HPET: disabled   IONDRVSupport: Exclude
+```
+
+Verified after the first cold boot from the internal SSD:
+
+```
+Chipset Model : NVIDIA GeForce GTX 1650
+VRAM (Total)  : 4 GB
+Metal Support : Metal 3
+Resolution    : 1920 x 1080
+en1           : inet 10.103.143.113  status: active
+RtWlanU 1830.32.b27 loaded · native kext absent · nullmoth-remove not set
+```
+
+So the GPU and the Wi-Fi driver now live on the same machine, and the only
+thing still missing is the *automatic* re-join: the app asks for the password
+because it never persisted the profile through the helper.
+
+### 6.10 The auto-connect, verified (2026-12-06 12:34)
+
+With the vendor layout in place and the app allowed to write its own profile
+store, the machine came back **on its own** after a cold reboot — no password
+typed, no app interaction, nobody even logged in:
+
+```
+12:32:12  sudo shutdown -r now
+12:34:27  SSH answers by itself
+
+Booter path - \EFI\BOOT\BOOTX64.EFI            (internal SSD)
+Prelinked injection RtWlanU.kext - Success     (vendor driver, injected by OpenCore)
+Chipset Model : NVIDIA GeForce GTX 1650        VRAM 4 GB   Metal 3
+en1 : inet 10.103.143.113   status: active
+```
+
+The **helper** does the work, not the app: `RtWlanHelper` is a root
+`LaunchDaemon`, it starts during boot, reads the archived profile store and
+applies it (the store's mtime moved to 12:34, during that boot, before any
+login). The app is only the GUI; it starts at login as the `WlanAC`
+LaunchAgent and lets you pick, join and repair networks by hand.
+
+So the three mechanisms now in place:
+
+| Who | What | Where |
+|---|---|---|
+| `RtWlanHelper` (root, boot) | reads the saved profile and associates | `/Library/LaunchDaemons/Wlan.SoftwareDaemon.plist` |
+| `StatusBarApp` (user, login) | GUI: scan, join, Profiles window | `/Library/LaunchAgents/WlanAC.plist` |
+| OpenCore | injects the vendor driver | `Kernel → Add` on the internal SSD |
+
+Our old `com.mcode.wifi` daemon is now **parked**
+(`com.mcode.wifi.plist.disabled-20261206-123533`): it fought the vendor
+supplicant and could never associate on its own.
+
+One thing worth keeping: the temporary `NOPASSWD` sudoers rule used during
+this session (`/etc/sudoers.d/pk-nopasswd`) was **removed** again at the end —
+the Mac is back to its normal password-protected sudo.
+
 ---
 
-## 7. Repository
 
 `PawanKumar-Dev/hackintosh-amd` — the project kit: OpenCore EFI, kexts, the
 NullMoth driver setup, the Wi-Fi tooling, and the rules.
@@ -554,7 +722,7 @@ plutil -lint /tmp/efi/EFI/BOOT/config.plist
 
 | Item | State |
 |---|---|
-| **Wi-Fi auto-connect on the internal SSD** | **the open item.** The native Airport driver loads but never attaches when the dongle is plugged in before boot (see 6.5). The GPU and the Wi-Fi cannot both live on the internal SSD yet. Options: (a) revert the internal SSD to the vendor driver + the hardened daemon (proven, auto-joins with no prompt, but macOS's Wi-Fi menu stays greyed), (b) keep digging on the native driver's attach, (c) `chris1111/macOS-RTL-WIFI` 1.1.3 — remembers and auto-rejoins after a reboot, but keeps its own menu bar app and its notes flag a DHCP problem on RTL8188EU dongles |
+| **Wi-Fi auto-connect on the internal SSD** | **SOLVED 2026-12-06.** The vendor's Wireless Network Utility had to be installed in its own layout (`/Library/Application Support/WLAN/…`, helper setuid root, `Wlan.SoftwareDaemon` + `WlanAC`), and the profile store had to be written by the app itself (it is an `NSKeyedArchiver` plist in `com.realtek.utility.wifi/`). Verified by a cold boot that reconnected by itself — see 6.8 – 6.10. Note the macOS Wi-Fi *menu* stays greyed with the Realtek driver; that is how this vendor stack presents itself, the network itself is up |
 | `nvfbhidpi` / scaling | the display runs 1920x1080 @ 60 Hz; HiDPI modes not configured yet |
 | BAR1 ceiling | `nvAllocVram … REFUSED — BAR1 budget spent` — the firmware only offers a 64 MB BAR1. Enabling **Above 4G Decoding** + **Resizable BAR** in the BIOS would fix it. Cosmetic today, a performance limit under load |
 | 929 GB volume | the stick's `MACOS-SETUP` exFAT partition is to be reformatted as APFS — **deferred by the user's decision** so the macOS installer payload stays on the stick |

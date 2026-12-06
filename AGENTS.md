@@ -178,6 +178,83 @@ Facts, not guesses:
   `06-tools/mcode-revert-wifi.sh` (restores the internal SSD's
   `config.plist.bak-nativewifi-*`).
 
+### The vendor driver's install layout (the real cause of "it forgets")
+
+The Realtek stack is **not** a plain driver + a menu bar app. The app, the
+privileged helper and the saved networks only work when they sit in the
+vendor's own layout, which was missing on this machine:
+
+```
+/Library/Application Support/WLAN/StatusBarApp.app   the app (wpa_supplicant + UnPref inside)
+/Library/Application Support/WLAN/RtWlanHelper        root, mode 4755 (setuid)
+/Library/Application Support/WLAN/ProfilesList.plist  the saved networks  <-- THE FILE THAT WAS MISSING
+/Library/Application Support/WLAN/wifiUtility.plist   the scan cache
+/Library/Application Support/WLAN/profile1x.rtl       the generated wpa profile
+/Library/LaunchDaemons/Wlan.SoftwareDaemon.plist     runs the helper (root)
+/Library/LaunchAgents/WlanAC.plist                    runs the app at login
+```
+
+- The app shells out with `sudo` to
+  `…/StatusBarApp.app/Contents/MacOS/wpa_supplicant -Dosx -ien1 -c…/WLAN/profile1x.rtl`,
+  to `killall -c wpa_supplicant`, `ifconfig`, and
+  `kextload /Library/Extensions/RtWlanU.kext`; it talks to the helper daemon
+  over `/var/tmp/com.realtek.utility.daemon.socket`.
+- The app writes a profile to `/tmp/555.plist`; the **root helper** promotes it
+  into `ProfilesList.plist`. Without the helper in place with root rights the
+  save silently fails — the app asks for the password on every boot and
+  forgets it. That was the real bug, not the driver and not the profile.
+- The profile format (from the app's own file):
+  `{"<SSID>": {Channel, NetworkType, Password, PreferrAuth_Encry, profilesState}}`.
+- The vendor's own uninstaller (`StatusBarApp.app/Contents/Resources/Uninstall.command`)
+  documents the layout above — it removes `/Library/Application Support/WLAN`
+  and `/Library/LaunchAgents/Wlan*.plist`.
+- The app's own preference file is one level deeper:
+  `/Library/Application Support/WLAN/com.realtek.utility.wifi/wifiUtility.plist`
+  (it holds `Last Network`, `StatusBarAppLanguage`, …) and the per-adapter RF
+  state sits next to it as `<mac-without-colons>rfoff.rtl`
+  (e.g. `d03745c888d5rfoff.rtl`).
+- **The saved networks live in `com.realtek.utility.wifi/ProfilesList.plist`
+  and that file is an `NSKeyedArchiver` plist, not a plain dictionary.** A
+  hand-written `{"<SSID>": {…}}` plist is silently ignored: the app loads an
+  empty table, logs `ERROR!! LastNetStack(<SSID>)/Profile() mismatch` and
+  asks for the password on every boot. Let the app write the file itself
+  (join once in its dialog) — then it contains the archived table and
+  `setDefaultProfileState:: <SSID> , State:1`, which is what makes the app
+  re-join by itself at the next login.
+- **Who does what at runtime** (verified 2026-12-06):
+  - `RtWlanHelper` is a **root `LaunchDaemon`** — it starts during boot,
+    reads the archived store and associates the dongle. This is what makes
+    the network come up by itself; no login and no app interaction needed.
+  - `StatusBarApp` is a **user `LaunchAgent`** — the GUI (scan, join, the
+    Profiles window). It starts at login.
+  - Our old `com.mcode.wifi` daemon is **parked**
+    (`com.mcode.wifi.plist.disabled-*`): it fought the vendor supplicant and
+    could never associate on its own. Do not re-enable it.
+  - `sudo` on the Mac is password-protected again — the temporary
+    `NOPASSWD` rule used while fixing this was removed at the end.
+- Three install traps, all hit on 2026-12-06:
+  1. `cp -R` of the app bundle **breaks its code signature**
+     (`a sealed resource is missing or invalid`, `bAppSigned=0`). Re-sign it:
+     `sudo codesign --force --deep --sign - "<app>"`.
+  2. A `LaunchAgent` whose `StandardOutPath` points at `/var/log` fails with
+     `last exit code = 78: EX_CONFIG` — launchd cannot create the file as the
+     user. Put the logs in `~/Library/Logs/`.
+  3. The `com.realtek.utility.wifi` directory must exist and be writable by the
+     user, or the app aborts on startup.
+- The app's own log is the ground truth for what it decides. Useful lines:
+  `EnableClientUtility::_lastNetStack lastObject]=<SSID>`,
+  `ERROR!! LastNetStack(<SSID>)/Profile() mismatch`,
+  `UpdateAssociatedNetwork :: missing connection item ( <SSID> )`,
+  `initWifiProfile:[VALID]/[DEFAULT] CurrentDefaultProfile=…`,
+  `ApplyTheProfileAndTryToConnect`, `WatchDog set default profile and reload`.
+- The app's `wpa_supplicant` shim **cannot associate on its own**: it requests a
+  100 ms scan and the driver never reports scan results back, so the link
+  stays `Unauthorized`. The app's own scan/join path is what works. Hence the
+  daemon's supplicant approach cannot be the auto-connect mechanism — the
+  saved profile plus the helper is.
+
+
+
 ### Working on the Mac while it has no network
 
 The Mac is reachable only over SSH (`10.103.143.113`), so when the dongle
