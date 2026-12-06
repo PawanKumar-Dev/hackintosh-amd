@@ -104,7 +104,11 @@ with zipfile.ZipFile(zp) as z:
                 return z.read(n)
         return None
     sha = hashlib.sha256(member("README.md")).hexdigest()
-    z_sha = hashlib.sha256(open(os.path.join(CLONE, "README.md"), "rb").read()).hexdigest()
+    # compare against the TAGGED tree, not the clone's tip: the tip is
+    # deliberately ahead of the release
+    tagged_readme = subprocess.run(["git", "-C", CLONE, "show", "%s:README.md" % TAG],
+                                   capture_output=True).stdout
+    z_sha = hashlib.sha256(tagged_readme).hexdigest()
     z_shot = member("docs/screenshots/README.md") is not None
     z_kext = member("06-tools/mcode-install-wlan.sh") is not None
 
