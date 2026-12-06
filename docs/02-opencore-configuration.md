@@ -5,6 +5,10 @@ Everything here is the **verified** configuration of the internal SSD
 2026-12-06. Both `EFI/BOOT/config.plist` and `EFI/OC/config.plist` hold the
 same values.
 
+> The actual files are in the repository: **[09-final-configs/](../09-final-configs/)** —
+> the live configs of both ESPs, read back from the machine and
+> checksum-verified, plus how to copy them onto an ESP.
+
 ## NVRAM
 
 ```

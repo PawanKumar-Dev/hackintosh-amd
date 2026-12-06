@@ -86,6 +86,7 @@ Two ESPs, deliberately different:
 | `06-tools/` | every script used to build, install, repair and verify this machine |
 | `07-macos-installer/` | the recovery installer payload |
 | `08-offline-installer/` | the offline install path (no internet during the install) |
+| `09-final-configs/` | the **live** `config.plist` files of both ESPs, read back from the machine and checksum-verified |
 | `_preserve/` | untouched copies of the ESP and of the driver package |
 | `_work/` | scratch (git-ignored) |
 | `docs/` | the compiled documentation and the session screenshots |
