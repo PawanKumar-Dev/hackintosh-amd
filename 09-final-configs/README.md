@@ -75,17 +75,22 @@ SHA-256 it computed for each one:
 
 All four carry **exactly the recommended `patches-master.plist`** (25
 patches, verified by comparing the `Find` bytes of every entry). They used
-to carry **two extras**, and those two were the reason *System Information*
-crashed with a SIGBUS inside the kernel's IORegistry — see
-[../PROJECT-HISTORY.md](../PROJECT-HISTORY.md) §8c:
+to carry **two extras**, which were removed on 2026-12-06:
 
 ```
 [18] CaseySJ  | probeBusGated | Disable 10 bit tags   (a second variant)
 [22] laobamac | thread_invoke, thread_dispatch       (a third thread patch)
 ```
 
+That removal was made while chasing the *System Information* crash — it
+turned out **not** to be the cause (the faulting frames were identical
+before and after), but matching the recommended set exactly is worth having
+regardless. The crash is tracked in
+[issue #1](../PROJECT-HISTORY.md) → `PROJECT-HISTORY.md` §8c.
+
 If you ever re-apply a config, check that `Kernel → Patch` has 25 entries
-and no `laobamac` entry — that one crashes `About This Mac`.
+and no `laobamac` entry — simply so that the live set keeps matching the
+recommended one.
 
 * The internal SSD's files were read off its mounted ESP
   (`/private/tmp/efi/EFI/…`) — that is the configuration that booted the

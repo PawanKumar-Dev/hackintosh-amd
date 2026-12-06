@@ -751,13 +751,17 @@ Two rules that came out of it:
 
 ---
 
-## 8c. "About This Mac" does nothing — and the AMD patch that caused it
+## 8c. "About This Mac" does nothing — an intermittent kernel crash
+
+**Status: still open.** The patch removal described below did *not* fix it —
+see the end of this section. The crash diagnosis is right; the attribution to
+the patch set was wrong.
 
 Symptom: the Apple-menu entry opens nothing. System Settings itself launches
 fine, so the menu was not the problem.
 
 The crash reports told the story — `~/Library/Logs/DiagnosticReports/System
-Information-*.ips`, three of them during the day:
+Information-*.ips`, several of them during the day:
 
 ```
 EXC_BAD_ACCESS · SIGBUS · "FS pagein error: 94 Bad message"
@@ -770,46 +774,65 @@ EXC_BAD_ACCESS · SIGBUS · "FS pagein error: 94 Bad message"
   System Information
 ```
 
-`System Information` asks `AppleSystemInfo` whether the memory is
-upgradeable; that goes into `IORegistryEntryFromPath`, and the **kernel
-faults while copying an IORegistry path**. A SIGBUS inside the kernel's
-IORegistry is the signature of a kernel patch that has corrupted memory.
+`System Information` asks the private `AppleSystemInfo` framework whether the
+memory is upgradeable; that goes into `IORegistryEntryFromPath`, and the
+**kernel faults while copying an IORegistry path**. A SIGBUS *inside* the
+kernel's IORegistry means something has put a bad entry — or a bad name
+string — into the registry.
 
-Diffing the live patch set against the repository's recommended one found
-the culprit — the machine was running **27** patches where the recommended
-`patches-master.plist` has **25**:
+The live patch set was compared against the repository's recommended one:
 
 ```
+installed on the machine : 27 patches
+patches-master.plist     : 25 patches   ← the recommended set
 only installed:
    [18] CaseySJ  | probeBusGated | Disable 10 bit tags   (a second variant)
    [22] laobamac | thread_invoke, thread_dispatch       (a third thread patch)
 ```
 
-A third thread-scheduler patch is exactly the kind that rewrites the thread
-dispatch path and corrupts state that only surfaces much later, in an
-unrelated subsystem — here the IORegistry.
-
-Both extras were removed from all four configs (the internal SSD's `EFI/OC`
-and `EFI/BOOT`, and the stick's two), each backed up as
-`config.plist.pre-patchfix-<timestamp>`. After the reboot:
+Those two extras were removed from all four configs (each backed up as
+`config.plist.pre-patchfix-<timestamp>`), because a third thread-scheduler
+patch is exactly the kind that corrupts state which only surfaces much later.
+**All four configs now match `patches-master.plist` exactly (25 patches)** —
+worth having on its own — but **it did not fix the crash**: after the
+reboot, `System Information` launched once and survived, and the next click
+produced a **new** crash report with **identical faulting frames**:
 
 ```
-System Information launched and stayed alive   →  no new crash report
-GTX 1650 · 4 GB · Metal 3 · 1920x1080          →  unchanged
-en1 : inet 10.103.143.113  status: active     →  Wi-Fi auto-connected again
+System Information-2026-12-06-145041.ips
+   EXC_BAD_ACCESS · SIGBUS · KERN_MEMORY_ERROR at 0x00007ff824b97111
+     mig_strncpy_zerofill
+     io_registry_entry_from_path
+     IORegistryEntryFromPath
+     ASI_IsPlatformFeatureEnabled
+     ASI_PhysicalMemoryIsUpgradable
 ```
 
-**All four configs now match `patches-master.plist` exactly (25 patches),
-and the repository's copies in `09-final-configs/` were updated to match.**
+So the crash is **intermittent**, and the patch set was a coincidence.
+
+What is known:
+
+* the fault is in a **kernel** function (`io_registry_entry_from_path`), so
+  the trigger is a bad IORegistry entry or name string;
+* `system_profiler` is perfectly healthy throughout — only the private
+  `AppleSystemInfo` / `AboutSettings` path crashes;
+* the app that raises it is `System Information`, and the Apple-menu item
+  launches exactly that app.
+
+Next step: a clean A/B — boot the **GPU-free USB stick** and open System
+Information there. Same 25 patches, same Wi-Fi stack, same ACPI/USB kexts;
+only the NVIDIA stack absent. If it survives there, the NullMoth driver is
+what poisons the IORegistry.
 
 **GitHub issue:** [#1 — "About This Mac" does nothing: System Information
 crashes with SIGBUS in the kernel's IORegistry](https://github.com/PawanKumar-Dev/hackintosh-amd/issues/1)
-(closed as resolved, with the full diagnosis and the verification).
+(open — the patch removal was a false lead, and the issue says so).
 
-Lesson: on an AMD Hackintosh, *extra* kernel patches are the first suspect
-for anything that crashes in the kernel but works fine from the command
-line. `system_profiler` proved the hardware was healthy long before the
-crash report was read.
+**Lesson:** on an AMD Hackintosh, *extra* kernel patches are a reasonable
+first suspect for a kernel-level crash — but "the crash stopped once" is not
+proof. Compare the **faulting frames** of the new report against the old one
+before declaring victory; here they were identical, which is what gave it
+away.
 
 ---
 
