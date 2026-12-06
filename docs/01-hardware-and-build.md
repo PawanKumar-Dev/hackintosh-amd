@@ -78,5 +78,6 @@ In short:
 | BAR1 ceiling | the firmware only offers a 64 MB BAR1 (`nvAllocVram … REFUSED — BAR1 budget spent`). Enabling **Above 4G Decoding** + **Resizable BAR** in the BIOS would lift it. Cosmetic today, a performance limit under load. |
 | Recovery | the Darwin 21 recovery still cannot boot — it needs a real compiled `SSDT-HPET.aml`. The macOS 15.8.3 recovery entry is hidden behind Spacebar in the picker and should work now that the invalid HPET table is disabled. |
 | 929 GB volume | the stick's `MACOS-SETUP` exFAT partition is to be reformatted as APFS — **deferred on purpose**, so the macOS installer payload stays on the stick. |
+| **About This Mac** | the Apple-menu item opens the *System Information* app, which **crashes** while the NullMoth driver is active (an intermittent SIGBUS in the kernel's IORegistry path lookup). Use **System Settings → General → About** or \system_profiler\ instead. Diagnosed in PROJECT-HISTORY.md §8c and issue #1 |
 | HiDPI | the display runs 1920×1080 @ 60 Hz; HiDPI modes are not configured. |
 | Driver version | NullMoth 3.2 is installed and stable; upstream keeps moving, so re-check the changelog before assuming 3.2 is current. |

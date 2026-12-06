@@ -753,9 +753,9 @@ Two rules that came out of it:
 
 ## 8c. "About This Mac" does nothing — an intermittent kernel crash
 
-**Status: still open.** The patch removal described below did *not* fix it —
-see the end of this section. The crash diagnosis is right; the attribution to
-the patch set was wrong.
+**Status: diagnosed, not fixed — accepted as a known limitation.**
+The crash is caused by the **active** NullMoth driver, and the workarounds
+are listed at the end of this section.
 
 Symptom: the Apple-menu entry opens nothing. System Settings itself launches
 fine, so the menu was not the problem.
@@ -777,8 +777,10 @@ EXC_BAD_ACCESS · SIGBUS · "FS pagein error: 94 Bad message"
 `System Information` asks the private `AppleSystemInfo` framework whether the
 memory is upgradeable; that goes into `IORegistryEntryFromPath`, and the
 **kernel faults while copying an IORegistry path**. A SIGBUS *inside* the
-kernel's IORegistry means something has put a bad entry — or a bad name
-string — into the registry.
+kernel's IORegistry means something registered an entry with a name string
+the kernel cannot copy safely.
+
+### A false lead, recorded because it nearly fooled us
 
 The live patch set was compared against the repository's recommended one:
 
@@ -790,13 +792,13 @@ only installed:
    [22] laobamac | thread_invoke, thread_dispatch       (a third thread patch)
 ```
 
-Those two extras were removed from all four configs (each backed up as
-`config.plist.pre-patchfix-<timestamp>`), because a third thread-scheduler
-patch is exactly the kind that corrupts state which only surfaces much later.
-**All four configs now match `patches-master.plist` exactly (25 patches)** —
-worth having on its own — but **it did not fix the crash**: after the
-reboot, `System Information` launched once and survived, and the next click
-produced a **new** crash report with **identical faulting frames**:
+A third thread-scheduler patch is exactly the kind that corrupts state which
+only surfaces much later, so both extras were removed from all four configs
+(each backed up as `config.plist.pre-patchfix-<timestamp>`).
+
+After the reboot `System Information` launched **once** and survived — and
+that was taken as the fix. It was not. The next click produced a **new**
+report with **identical faulting frames**:
 
 ```
 System Information-2026-12-06-145041.ips
@@ -808,31 +810,66 @@ System Information-2026-12-06-145041.ips
      ASI_PhysicalMemoryIsUpgradable
 ```
 
-So the crash is **intermittent**, and the patch set was a coincidence.
+The crash is **intermittent**, and the patch set was a coincidence.
+**All four configs now match `patches-master.plist` exactly (25 patches)** —
+worth keeping on its own — but it is not what fixed this.
 
-What is known:
+### The A/B test that actually localised it
 
-* the fault is in a **kernel** function (`io_registry_entry_from_path`), so
-  the trigger is a bad IORegistry entry or name string;
-* `system_profiler` is perfectly healthy throughout — only the private
-  `AppleSystemInfo` / `AboutSettings` path crashes;
-* the app that raises it is `System Information`, and the Apple-menu item
-  launches exactly that app.
+Booted the **GPU-free USB stick** (`nv_disable=1 -nvoff`, VRAM 5 MB) and
+launched *System Information* three times:
 
-Next step: a clean A/B — boot the **GPU-free USB stick** and open System
-Information there. Same 25 patches, same Wi-Fi stack, same ACPI/USB kexts;
-only the NVIDIA stack absent. If it survives there, the NullMoth driver is
-what poisons the IORegistry.
+```
+attempt 1: crash reports = 6, System Information alive
+attempt 2: crash reports = 6, System Information alive
+attempt 3: crash reports = 6, System Information alive
+→ no new crash
+```
+
+and the **About This Mac window renders perfectly** on that boot
+(screenshot: `docs/screenshots/34-15-05-about-window-on-gpu-free-boot.png` —
+Mac Pro 2019, Ryzen 5 1600, 8 GB DDR4, serial `F5KPZPY3P7QM`, macOS 15.8.3).
+
+The subtlety that makes the result meaningful: the NullMoth kexts were
+**still loaded** on the stick boot (they live in `/Library/Extensions`, so
+the AuxKC loads them whatever OpenCore says) — the driver was merely
+**inactive**. So it is not the kexts' presence that breaks the IORegistry,
+it is the driver **doing its job**: `NVRM`/`NVRMFB` register their PCI
+service, and one of those registrations leaves a name string that
+`io_registry_entry_from_path` cannot copy.
+
+| Boot | NVIDIA driver | "About This Mac" |
+|---|---|---|
+| USB stick | inactive | **works** |
+| internal SSD | active | **crashes** |
+
+### Why it was accepted rather than chased
+
+The remaining candidates were
+**WhateverGreen's GPU path rewriting** (it edits the GPU's IORegistry entry
+and is only active when the card is enabled), **NullMoth's own registration**
+(a different driver/GSP build), and **the `nvfb`/`nvaccel` arguments**
+(untestable — removing them means no display at all). Each test is one config
+edit plus one reboot, and none of them is guaranteed.
+
+The bug is **cosmetic**: the GPU is at 4 GB / Metal 3, the Wi-Fi reconnects by
+itself, `system_profiler` is healthy, and **System Settings → General →
+About** opens and renders normally. Only the `System Information` app — which
+is what the Apple-menu item launches — trips it.
+
+**Workarounds:** use *System Settings → General → About* for the machine
+information, or `system_profiler` from the Terminal.
 
 **GitHub issue:** [#1 — "About This Mac" does nothing: System Information
 crashes with SIGBUS in the kernel's IORegistry](https://github.com/PawanKumar-Dev/hackintosh-amd/issues/1)
-(open — the patch removal was a false lead, and the issue says so).
+(closed as *not planned*, with the full diagnosis, the A/B and the
+workarounds).
 
 **Lesson:** on an AMD Hackintosh, *extra* kernel patches are a reasonable
 first suspect for a kernel-level crash — but "the crash stopped once" is not
 proof. Compare the **faulting frames** of the new report against the old one
 before declaring victory; here they were identical, which is what gave it
-away.
+away. And the decisive tool was an **A/B boot**, not more reading of logs.
 
 ---
 
