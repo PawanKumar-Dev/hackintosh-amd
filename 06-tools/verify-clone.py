@@ -136,14 +136,15 @@ if os.path.isdir(shots):
     refs = []
     if os.path.exists(idx_path):
         idx = open(idx_path, encoding="utf-8").read()
-        refs = sorted(set(re.findall(r"(\d\d-\d\d-\d\d)\.(?:png|jpg|jpeg)", idx)))
+        refs = sorted(set(re.findall(r"(\d\d-\d\d-\d\d)(?:-[a-z0-9-]+)?\.(?:png|jpg|jpeg)", idx)))
         missing = [r for r in refs if not any(
-            os.path.exists(os.path.join(shots, r + e)) for e in (".png", ".jpg", ".jpeg"))]
+            f.startswith(r) and f.lower().endswith(e)
+            for f in imgs for e in (".png", ".jpg", ".jpeg"))]
         if missing:
             bad("the index references %d screenshots that do not exist: %s" % (len(missing), missing))
         else:
             ok("the index references %d screenshots, all present" % len(refs))
-        orphan = [f for f in imgs if f.rsplit(".", 1)[0] not in refs]
+        orphan = [f for f in imgs if not any(f.startswith(r) for r in refs)]
         if orphan:
             warn("%d screenshots are not in the index: %s" % (len(orphan), orphan))
         else:
