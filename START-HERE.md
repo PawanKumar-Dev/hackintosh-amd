@@ -10,7 +10,7 @@ Collected 2026-11-05. Total ~1.5 GB **including the macOS 15.8 Sequoia recovery 
 > deep dives, the failure log and the screenshots, start at **[README.md](README.md)**
 > and **[docs/](docs/)**:
 >
-> | | |
+> | Document | What it covers |
 > |---|---|
 > | [README.md](README.md) | the landing page: the machine, the verified end state, the three findings that cost the most time |
 > | [docs/01-hardware-and-build.md](docs/01-hardware-and-build.md) | the hardware, the two ESPs, why macOS boots on AMD at all |

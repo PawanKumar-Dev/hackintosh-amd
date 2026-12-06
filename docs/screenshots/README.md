@@ -40,7 +40,7 @@ Click any image to open it full size.
 | 26 | 11:35 | [26-11-35.jpg](26-11-35.jpg) | The menu bar: the dongle icon next to the Wi-Fi symbol (session frame). |
 | 27 | 11:37 | [27-11-37.jpg](27-11-37.jpg) | The vendor's menu bar icon (session frame). |
 | 28 | 11:37 | [28-11-37.jpg](28-11-37.jpg) | The join dialog: *"Select the network you want to join"* with `Pro 5G`, a lock and a signal icon — and a **`Profiles`** button, which turns out to be the profile editor that saves the network. |
-| 29 | 11:43 | [29-11-43.jpg](29-11-43.jpg) | The temporary passwordless-sudo rule being written (`base64 -D \| sudo tee /etc/sudoers.d/pk-nopasswd`) so the Agent could work on the Mac without the password in every command. It was removed again at the end of the session. |
+| 29 | 11:43 | [29-11-43.jpg](29-11-43.jpg) | The temporary passwordless-sudo rule being written (the base64 payload piped into `sudo tee /etc/sudoers.d/pk-nopasswd`) so the Agent could work on the Mac without the password in every command. It was removed again at the end of the session. |
 | 30 | 12:26 | [30-12-26.jpg](30-12-26.jpg) | The app menu again — **`Open Wireless Utility… ⌘O`** is the entry to the profile table. |
 | 31 | 12:27 | [31-12-27.jpg](31-12-27.jpg) | The join dialog with the network selected. |
 | 32 | 12:28 | [32-12-28.jpg](32-12-28.jpg) | The password entered; `Join` becomes active. |
