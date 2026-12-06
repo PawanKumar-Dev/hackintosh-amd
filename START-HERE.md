@@ -850,7 +850,7 @@ most of this for you — but the BIOS check and the final verification are still
   | BitLocker | **Off, fully decrypted** | not a blocker |
   | Storage controller | no RAID / VMD | AHCI is fine |
   | Ethernet | **Realtek RTL8111H** (`10EC:8168`) | covered by the included `RealtekRTL8111.kext` |
-  | WiFi dongle | **Realtek RTL8188EU** (`0BDA:8179`) | **not usable in macOS** — see the WiFi section |
+  | WiFi dongle | **Realtek RTL8188EU** (`0BDA:8179`) | not usable with macOS's own AirPort driver — the **vendor Realtek stack** in `05-wifi/` is what works, and it reconnects by itself (see the WiFi section) |
   | RAM | **8 GB** | workable, but 16 GB would be much more comfortable |
   | Python | 3.15.2, running as Administrator | `finish-efi.bat` will run |
   | Kit integrity | **23/23 files verified** on the Ryzen PC (38 now, after the WiFi driver and the offline installer were added) | the copy across was clean |
