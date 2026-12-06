@@ -45,6 +45,7 @@ Click any image to open it full size.
 | 31 | 12:27 | [31-12-27.jpg](31-12-27.jpg) | The join dialog with the network selected. |
 | 32 | 12:28 | [32-12-28.jpg](32-12-28.jpg) | The password entered; `Join` becomes active. |
 | 33 | 12:30 | [33-12-30.jpg](33-12-30.jpg) | `Join` armed — the moment the profile was finally saved by the app itself. |
+| 34 | 15:05 | [34-15-05-about-window-on-gpu-free-boot.png](34-15-05-about-window-on-gpu-free-boot.png) | **The "About This Mac" window working** — booted from the GPU-free USB stick, with the NullMoth driver inactive. Mac Pro (2019), Ryzen 5 1600, 8 GB DDR4, serial `F5KPZPY3P7QM`, macOS 15.8.3, "Display 5 MB". This is the A/B evidence that the crash needs the **active** NVIDIA driver: the same window is what crashes on the internal SSD. |
 
 > The photographs are JPEGs (that is what the phone produced); they are stored
 > with the `.jpg` extension so that GitHub serves them with the correct
