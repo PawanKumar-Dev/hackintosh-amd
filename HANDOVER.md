@@ -260,7 +260,7 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 
 **The credential purge is proven by a fresh clone**: 28 commits scanned, 0
 hits, working tree clean, `origin/main == HEAD`. The release's two source
-archives contain exactly the **738** tracked files of the tag — the tag was
+archives contain exactly the **739** tracked files of the tag — the tag was
 moved to the clean tip, so the published release ships the same tree as the
 repository: the scratch scripts and the `__pycache__` are gone. The only
 `_work/` files left are the two baseline copies in `_work/safe-baseline/`,
