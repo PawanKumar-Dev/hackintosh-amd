@@ -73,6 +73,13 @@ kmutil showloaded --list-only | grep -i -e nullmoth -e rtwlan
 #   com.nullmoth.NVRMFB / NVRM / NVRMAGDC / NVAccel (3.2)
 ```
 
+**Wi-Fi, proven twice.** On 2026-12-06 at 12:32 the machine was cold-booted
+and came back online **by itself** at 12:34 — no password, no login. On
+**2026-12-07 at 20:06** it was rebooted again unattended; the root
+`RtWlanHelper` rewrote the profile store at 20:07 and `en1` was already up
+at 10.103.143.113, with the GPU at 4 GB / Metal 3. The helper does the
+associating; the app is only the UI.
+
 **The two ESPs, deliberately different:**
 
 | | internal SSD `disk0s1` | USB stick `MACOSOC` |

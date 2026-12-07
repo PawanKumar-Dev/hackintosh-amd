@@ -105,3 +105,30 @@ sudo fsck_msdos -y /dev/disk0s1
 ```
 
 (The stick's ESP is `/dev/disk2s1` while the stick is attached.)
+
+---
+
+## 3. The next day — the Wi-Fi proved itself again
+
+The machine was **rebooted unattended on 2026-12-07 at 20:06** (the ESP had
+been unmounted and fsck'd the evening before, so the FAT was clean and
+OpenCore could log again). One minute later, with nobody logged in:
+
+```
+/Library/Application Support/WLAN/com.realtek.utility.wifi/ProfilesList.plist
+-rw-r--r--  1 pk  staff  2286 Dec  7 20:07 ProfilesList.plist     ← rewritten by the helper
+-rw-rw-r--  1 pk  staff   317 Dec  7 20:07 wifiUtility.plist      ← "Last Network" = Pro 5G
+```
+
+and the machine was already on the network:
+
+```
+en1 : inet 10.103.143.113   status: active
+GPU : NVIDIA GeForce GTX 1650, 4 GB, Metal 3
+```
+
+The **root** `RtWlanHelper` (the setuid helper running as a LaunchDaemon)
+re-read the archived profile and associated the dongle **by itself**, and it
+did so again on a different day, from a cold boot. The `StatusBarApp` was
+already running as well. No password was typed and no session was opened —
+which is the whole point of this project's Wi-Fi work.
