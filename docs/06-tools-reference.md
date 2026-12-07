@@ -53,10 +53,10 @@ in the Windows credential manager — the token is never printed), downloads
 both source archives, and proves that they contain **exactly** the tracked
 files of the tag, that `README.md` is byte-identical to the clone, and that
 the tagged tree still passes `verify-clone.py`. Run against `v1.0.0`:
-release published and final, both archives complete (739 tracked files — the
-tag was rewritten during the credential purge and then moved to the clean tip,
-so neither the two credential files nor the `_work/` scratch are in it),
-0 failures.
+release published and final, both archives complete (every tracked file of
+the tag — it was rewritten during the credential purge and then moved to the
+clean tip, so neither the two credential files nor the `_work/` scratch are in
+it), 0 failures.
 
 
 ### `verify-guide.py` — check that the build guide still covers every pitfall
