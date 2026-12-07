@@ -11,6 +11,7 @@ not, and the report says what drifted.
 import os
 import plistlib
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -126,11 +127,19 @@ KIT_FILES = [
 ]
 for f in KIT_FILES:
     p = os.path.join(ROOT, f.replace("/", os.sep))
-    if not os.path.exists(p):
+    if os.path.exists(p):
+        continue
+    # large binaries are git-ignored by design (GitHub rejects files over
+    # 100 MB), so a fresh clone legitimately does not carry them
+    ignored = subprocess.run(["git", "-C", ROOT, "check-ignore", "-q", "--", f],
+                             capture_output=True).returncode == 0
+    if ignored:
+        print("  INFO  %s is a git-ignored large binary - not in a clone" % f)
+    else:
         bad("the kit file does not exist: %s" % f)
 missing_files = [f for f in KIT_FILES if not os.path.exists(os.path.join(ROOT, f.replace("/", os.sep)))]
 if not missing_files:
-    ok("all %d kit files the guide names are present" % len(KIT_FILES))
+    ok("every kit file the guide names is present or is a git-ignored binary")
 
 # the guide must not point at a file that was renamed or removed
 for ghost in ("MountEFI.bat",):
