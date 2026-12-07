@@ -63,7 +63,7 @@ Two ESPs, deliberately different:
 | I want to… | read |
 |---|---|
 | **pick this project up cold** | **[HANDOVER.md](HANDOVER.md)** — the context summary: the machine, the verified state, where everything lives, the rules, the tools, the open items and the dead ends |
-| build the machine from scratch | **[START-HERE.md](START-HERE.md)** — the full build order, the installer payload, what needs the internet and what does not |
+| build the machine from scratch | **[START-HERE.md](START-HERE.md)** — the full build order, the installer payload, **§3d: the 14 pitfalls that cost the most time**, what needs the internet and what does not |
 | understand the hardware and the AMD specifics | **[docs/01-hardware-and-build.md](docs/01-hardware-and-build.md)** |
 | understand the OpenCore configuration | **[docs/02-opencore-configuration.md](docs/02-opencore-configuration.md)** |
 | understand the GPU work (the 5 MB display, the driver-off flag, the BAR ceiling) | **[docs/03-gpu-nulmoth.md](docs/03-gpu-nulmoth.md)** |

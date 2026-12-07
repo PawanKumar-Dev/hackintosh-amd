@@ -245,6 +245,7 @@ smart quotes turn `grep -E 'inet |…'` into a shell that waits forever at
 | verify a fresh clone renders and works | `python 06-tools/verify-clone.py <clone>` |
 | verify a published release against its tag | `python 06-tools/verify-release.py <clone>` |
 | cross-check the four configs in `09-final-configs/` | `python 06-tools/check-configs.py` |
+| check the build guide still covers every pitfall | `python 06-tools/verify-guide.py` |
 | fingerprint the internal SSD's live ESP (root) | `sudo sh /Users/pk/mcode-kit/deep-verify.sh` (script in `06-tools/deep-verify-mac.sh`) |
 | mount the internal SSD's ESP | `sudo fsck_msdos -y /dev/disk0s1 && sudo mount_msdos /dev/disk0s1 /private/tmp/efi` |
 | release it again (so OpenCore can log) | `sudo diskutil unmount /dev/disk0s1` |
@@ -265,6 +266,9 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 * `python 06-tools/verify-clone.py` → **0 failures / 0 warnings**
 * `python 06-tools/verify-release.py` → **0 failures**
 * `python 06-tools/check-configs.py` → **0 failures**
+* `python 06-tools/verify-guide.py` → **0 failures** — the build guide
+  (`START-HERE.md`) still covers all 14 pitfalls, names only files that exist,
+  and quotes the numbers the repository actually has.
 * the machine checks in §3 → GPU 4 GB / Metal 3, `en1` with an address after
   an unattended cold boot, `nullmoth-remove` absent, the driver-off guard
   happy.
@@ -339,7 +343,7 @@ the password: **0 hits**.
 | I want to… | read |
 |---|---|
 | see the machine and the verified state | `README.md`, this file |
-| build the machine from scratch | `START-HERE.md` |
+| build the machine from scratch | `START-HERE.md` — and its **§3d**, the pitfall checklist that keeps a new builder out of every trap we hit |
 | understand the hardware and the AMD specifics | `docs/01-hardware-and-build.md` |
 | understand the OpenCore configuration | `docs/02-opencore-configuration.md` |
 | understand the GPU work | `docs/03-gpu-nulmoth.md` |

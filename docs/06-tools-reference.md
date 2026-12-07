@@ -59,6 +59,30 @@ so neither the two credential files nor the `_work/` scratch are in it),
 0 failures.
 
 
+### `verify-guide.py` — check that the build guide still covers every pitfall
+
+```powershell
+python 06-tools/verify-guide.py
+```
+
+The build guide (`START-HERE.md`) is the one document a new person follows, so
+it is the one that rots. This verifier is the guard:
+
+* every pitfall from the project's history (the **§3d** list, 14 of them) is
+  still present, each with its key markers — the `nullmoth-remove` rule, the
+  GPU-free fallback, the vendor Wi-Fi layout, the `NSKeyedArchiver` store, the
+  ESP fsck, and so on;
+* every kit file the guide names still exists on disk — so a renamed or
+  deleted tool cannot leave a dead instruction behind (it is how the
+  `MountEFI.bat` reference was caught);
+* the numbers in the guide are the numbers the repository has: the
+  `SHA256SUMS.txt` file count, the patch count in `patches-master.plist`, the
+  `boot-args` tokens of **both** live configs, and both `csr-active-config`
+  values;
+* the guide still keeps `-v`, `keepsyms=1`, `nvrmsettle=10000` and `alcid=`.
+
+Last run: **0 failures**.
+
 ### `check-configs.py` — cross-check the four live configs in the repo
 
 ```powershell

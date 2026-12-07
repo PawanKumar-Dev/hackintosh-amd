@@ -19,8 +19,11 @@ Collected 2026-11-05. Total ~1.5 GB **including the macOS 15.8 Sequoia recovery 
 > | [docs/04-wifi-realtek.md](docs/04-wifi-realtek.md) | the Wi-Fi story: the vendor stack, the wrong turn, the fix |
 > | [docs/05-troubleshooting-log.md](docs/05-troubleshooting-log.md) | the chronological log, dead ends included |
 > | [docs/06-tools-reference.md](docs/06-tools-reference.md) | every script, what it does and how to run it |
-> | [docs/screenshots/](docs/screenshots/README.md) | 33 photographs of the actual debugging session |
+> | [docs/evidence/](docs/evidence/README.md) | OpenCore's own boot logs — the proof, straight off the ESP |
+> | [docs/screenshots/](docs/screenshots/README.md) | 34 photographs of the actual debugging session |
+> | [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md) | the release notes for the published `v1.0.0` |
 > | [PROJECT-HISTORY.md](PROJECT-HISTORY.md) | the full chronicle, minute by minute |
+> | [**HANDOVER.md**](HANDOVER.md) | **the context summary** — the verified state, the rules, the tools and the dead ends, in one file |
 > | [AGENTS.md](AGENTS.md) | the rules of the road for anyone (or any agent) working on this repo |
 
 ---
@@ -250,6 +253,12 @@ else.
 > `make-offline-usb` repartitions the drive, so it now **saves and restores
 > everything at the stick root** — `NullMoth\` included, so the NVIDIA driver
 > payload survives.
+>
+> > **Keep this drive GPU-free.** It is the fallback that always boots. Its
+> > OpenCore must carry the dormant boot-args (`nv_disable=1 -nvoff`, no `nvfb=1`)
+> > and nothing else — the 1401 app rewrites every OpenCore it finds, so a GPU
+> > experiment here can freeze the machine at `EXITBS:START`. All GPU work goes
+> > on the internal SSD. See §3d.1 and §3d.3.
 
 **Steps 3 and 4 can happen on any PC.** That is the whole point of the offline
 installer: download the 14.6 GB macOS payload on a machine with a good connection
@@ -819,6 +828,8 @@ most of this for you — but the BIOS check and the final verification are still
 - [ ] **6. Boot** from the stick and install macOS. If it stalls at
       *"[PCI configuration begin]"*, that is the missing `Above 4G Decoding` (§6) —
       re-run the 1401 app so it escalates `npci=0x2000` → `npci=0x3000`.
+      **Before the first boot, read §3d** — the pitfalls list is the difference
+      between a smooth build and an evening.
 
 > **If you are doing the offline install (§2b), do this between steps 5 and 6
 > instead** — the offline stick has to be laid out *before* you boot it:
@@ -853,9 +864,9 @@ most of this for you — but the BIOS check and the final verification are still
   | WiFi dongle | **Realtek RTL8188EU** (`0BDA:8179`) | not usable with macOS's own AirPort driver — the **vendor Realtek stack** in `05-wifi/` is what works, and it reconnects by itself (see the WiFi section) |
   | RAM | **8 GB** | workable, but 16 GB would be much more comfortable |
   | Python | 3.15.2, running as Administrator | `finish-efi.bat` will run |
-  | Kit integrity | **23/23 files verified** on the Ryzen PC (38 now, after the WiFi driver and the offline installer were added) | the copy across was clean |
+  | Kit integrity | **23/23 files verified** on the Ryzen PC at the time (42 now, after the WiFi driver, the offline installer and the evidence logs were added) | the copy across was clean |
 
-- [x] All 38 kit files verify against `SHA256SUMS.txt`
+- [x] All 42 kit files verify against `SHA256SUMS.txt`
 
 **Deliberately not done:**
 - `config.plist` is **not** pre-built — the 1401 app generates it on the Ryzen PC, because
@@ -901,10 +912,18 @@ EFI partition.
    internal disk's EFI partition, mount it, then drag the **`EFI` folder** from the
    USB stick into it. The stick's EFI is at `/Volumes/<stick>/EFI`.
 
-   *In Windows* (if you'd rather do it before rebooting into macOS): run
-   `06-tools\MountEFI-master\MountEFI.bat`, which mounts the internal drive's EFI
-   partition, then copy the stick's **`EFI` folder** into it. **Replace** whatever is
-   already there.
+   *In Windows* (if you'd rather do it before rebooting into macOS): mount the
+   internal drive's EFI partition with Windows' own `mountvol`, then copy the
+   stick's **`EFI` folder** into it. **Replace** whatever is already there.
+
+   ```
+   mountvol E: /S          <- mount the hidden EFI partition as E:
+   xcopy D:\EFI E:\EFI /E /I /Y    <- D: = your USB stick, E: = the EFI partition
+   ```
+   (`mountvol E: /S` is the standard way to reach an EFI partition from Windows;
+   if E: is taken, pick another letter. The kit's `06-tools\MountEFI-master\`
+   holds the **macOS** version of the same job — `MountEFI.py` /
+   `MountEFI.command` — not a Windows one.)
 
 **3. Reboot with the stick unplugged.** The PC should now boot straight into macOS.
 If it doesn't, the OpenCore picker will show up — check that the internal drive's
@@ -920,11 +939,17 @@ same folder you copied).
      `nvaccel=1`, `csr-active-config` `0x0A43`, `SecureBootModel Disabled`, and
      `Lilu.kext` + `AMFIPass.kext` loaded. `finish-efi.bat` checks all of these.
    - **Reboot after installing.** The card comes back as a full Metal display device.
+   - **Then apply the `nullmoth-remove` rule (§3d.2)** — put `nullmoth-remove` into
+     `NVRAM → Delete` in the internal drive's config. Without it the card silently
+     drops back to the 5 MB firmware framebuffer the next time the 1401 app's
+     removal tools have been used.
 
 **5. Sanity checks.** In macOS: *System Information → Hardware* should show the
 **GTX 1650** with 4 GB VRAM. *System Information → Graphics/Displays* should show
 Metal. Sound should work (AppleALC + `alcid=13`). Ethernet should show a link.
-**WiFi will not work** until you replace the Realtek dongle (see the WiFi section).
+**WiFi works too — but only with the vendor stack installed the way the WiFi
+section below describes.** The dongle in `05-wifi/` is the right one; the macOS
+Wi-Fi *menu* stays greyed (that is expected), but the network connects by itself.
 
 **6. Optional — more USB ports.** If the front-panel header cable gets fixed, re-run
 `04-usb\tool-windows\Windows-patched\Windows.exe` with a device plugged into each
@@ -950,6 +975,243 @@ know before you do:
 **Keep the small `EFI` partition too.** The `EFI` partition (2 GB, FAT32) holds the
 OpenCore bootloader for the internal SSD once you copy it there (§3c step 2), and
 keeping the drive's own EFI means you always have a working OpenCore to boot from.
+
+---
+
+## 3d. The pitfalls that cost us the most time — read this before you boot
+
+Everything below was paid for in real debugging sessions on **this** machine.
+None of it is theory. Each entry says **what you will see**, **why it happens**
+and **the exact fix**.
+
+> **If you remember only five things:**
+> 1. `nullmoth-remove` must sit in `NVRAM → Delete`, or the GPU silently drops to
+>    the 5 MB firmware framebuffer (3d.2).
+> 2. The 1401 app rewrites *every* OpenCore it finds — the fallback stick must
+>    stay GPU-free (3d.1).
+> 3. The Wi-Fi needs the **vendor stack in the vendor's own layout**, installed by
+>    `mcode-install-wlan.sh` — the kext alone cannot connect (3d.5).
+> 4. Let the **app** write the saved-network file; a hand-written one is silently
+>    ignored (3d.6).
+> 5. Unmount and fsck the ESP after you mount it, or OpenCore stops logging (3d.9).
+
+### 3d.1 The 1401 app rewrites *every* OpenCore it finds
+
+**What you will see:** a config you did not touch changes behind your back — the
+fallback stick stops being a GPU-free fallback, or your edits to the internal
+drive's `boot-args` are undone.
+
+**Why:** the 1401 app (including the macOS `1401-Mac-2.7.2.dmg`) edits `boot-args`
+in every OpenCore installation it can reach, every time it runs.
+
+**The fix:** the **fallback stick stays GPU-free**. Its boot-args are the dormant
+string and nothing else:
+
+```
+-v keepsyms=1 alcid=1 npci=0x2000 nv_disable=1 gfxrst=4 -nvoff
+```
+
+No `nvfb=1`, no `nvaccel=1`, no `nvrmsettle`, no `csr` change. If it is ever
+re-armed, put it back with `06-tools\restore-stick-safe.ps1` (Lenovo) or
+`/Volumes/MACOS-SETUP/safe-baseline/restore-stick-safe.sh` (Mac).
+
+**Never do GPU experiments on the stick.** A GPU-armed boot freezes at
+`EXITBS:START` and reboots in a loop, which strands the machine. All GPU work
+belongs on the internal SSD.
+
+### 3d.2 The 5 MB display — the stale `nullmoth-remove` flag
+
+**What you will see:** the driver is installed, all four NullMoth kexts are
+loaded, the card is claimed — and `system_profiler` still says **VRAM 5 MB**, no
+Metal, and the display runs at 1280×1024.
+
+**Why:** the picker's *"1401: Remove NVIDIA driver"* / *"Start once without NVIDIA
+driver"* tools set an NVRAM flag,
+`7C436110-AB2A-4BBB-A880-FE41995C9F82:nullmoth-remove`. The driver's own
+`nvrm_driver_off()` returns true while that flag exists, so the card is published
+as the *firmware* framebuffer only. **The flag is not cleared when the driver is
+reinstalled.** This is the single most confusing failure in the project.
+
+**The fix (permanent):** in the **internal SSD's** config, add `nullmoth-remove`
+to `NVRAM → Delete → 7C436110-…`, so OpenCore removes it at every boot:
+
+```
+NVRAM → Delete → 7C436110-AB2A-4BBB-A880-FE41995C9F82
+    boot-args
+    ForceDisplayRotationInEFI
+    csr-active-config
+    nullmoth-remove          ← this one
+```
+
+Check it after every boot:
+
+```bash
+nvram 7C436110-AB2A-4BBB-A880-FE41995C9F82:nullmoth-remove   # must NOT exist
+nvram nullmoth-nv-ok                                          # 1 = the card is happy
+```
+
+Keep `nullmoth-remove` **out of the stick's** config, so the stick's removal
+tools keep working.
+
+### 3d.3 The driver on + the card hidden = a boot that never finishes
+
+**What you will see:** verbose output stops at `EXITBS:START` and the machine
+reboots itself, over and over.
+
+**Why:** with `nv_disable=1` the card never appears to the driver, and the
+driver's "wait for the GPU" hold is only released when the card appears.
+
+**The fix:** never arm the GPU on the fallback — the stick's `-nvoff` exists for
+exactly this reason. The internal drive runs the driver **on**, with the card
+visible (`nullmoth-remove` deleted, see 3d.2).
+
+### 3d.4 The picker can come up empty, or hide what you need
+
+Two different settings, two different symptoms:
+
+| Setting | Value | Why |
+|---|---|---|
+| `Misc → Security → ScanPolicy` | **`0`** | **`3` (or `0x3`) scans nothing.** With the lock bits set and no allow-list OpenCore scans no volumes, and a custom entry still needs its partition handle — so *both* the auto-scanned macOS entry and a custom entry vanish and the picker shows only the tools |
+| `Misc → Boot → HideAuxiliary` | `true` on the internal drive | hides the auxiliary entries — the macOS **recovery** entries and `Reset NVRAM`. Press **Spacebar** at the picker for Extended Mode: everything is still there, nothing is removed |
+| `Misc → Boot → Entries` | add `macOS 15 (internal SSD)` | a deterministic fallback: the same target as the auto-scanned `Macintosh HD`, reached through a static device path. If the auto-scan ever fails, this is what still boots |
+
+### 3d.5 The Wi-Fi needs the vendor stack in the vendor's own layout
+
+**What you will see:** the app asks for the password on every boot, "forgets" the
+network, or never scans at all — even though the kext is loaded and the dongle
+is present.
+
+**Why:** the Realtek *"Wireless USB OC Big Sur Adapter"* is not a driver plus an
+app. It is a driver plus a GUI app plus a **setuid-root helper** plus a **store
+of saved networks**, and those only work when they sit in the directory the app
+expects.
+
+**The fix:** install it with the script in this kit, which puts every piece where
+the app looks for it:
+
+```bash
+bash 06-tools/mcode-install-wlan.sh      # on the Mac
+```
+
+It creates exactly this layout:
+
+```
+/Library/Application Support/WLAN/StatusBarApp.app     the GUI (scan / join / Profiles)
+/Library/Application Support/WLAN/RtWlanHelper          root, mode 4755 (setuid)
+/Library/Application Support/WLAN/com.realtek.utility.wifi/ProfilesList.plist   the saved network
+/Library/LaunchDaemons/Wlan.SoftwareDaemon.plist        runs the helper as ROOT, at boot
+/Library/LaunchAgents/WlanAC.plist                     runs the app at login
+```
+
+The **root LaunchDaemon** is the part that matters: it starts during boot, reads
+the archived profile and associates the dongle **before anybody logs in**. That is
+what makes the network come up by itself. The app is only the UI.
+
+To undo it later: `bash 06-tools/mcode-revert-wifi.sh`.
+
+### 3d.6 The saved-network file must be written by the app itself
+
+**What you will see:** you join the network, it works — and after the next reboot
+the app asks for the password again. Its log says
+`ERROR!! LastNetStack(<SSID>)/Profile() mismatch`.
+
+**Why:** the store is an **`NSKeyedArchiver`** plist, not a plain dictionary. A
+hand-written `{"<SSID>": {…}}` passes `plutil -lint`, is written to disk, and is
+then **silently ignored**.
+
+**The fix:** let the app write it. Join once in the app's own dialog; the file
+then contains the archived table and `setDefaultProfileState:: <SSID> , State:1`,
+which is what makes it re-join by itself at the next login. Do not hand-edit it.
+
+### 3d.7 Three install traps (all hit in one session)
+
+1. `cp -R` of the app bundle **breaks its code signature**
+   (`a sealed resource is missing or invalid`, `bAppSigned=0`). Re-sign it:
+   `sudo codesign --force --deep --sign - "<app>"`.
+2. A `LaunchAgent` whose `StandardOutPath` points into `/var/log` fails with
+   `last exit code = 78: EX_CONFIG` — launchd cannot create that file as the
+   user. Put the logs in `~/Library/Logs/`.
+3. The `com.realtek.utility.wifi` directory must exist and be writable by the
+   user, or the app aborts on startup.
+
+### 3d.8 Do not mix drivers, and do not re-enable our old daemon
+
+* **Never install the native `RTL8188EAirport.kext` next to the vendor kext.**
+  Two IO80211 providers on one adapter = device-access conflicts. It is kept in
+  `05-wifi/kexts/` for reference only — and it never attaches at boot anyway.
+* **Our old `com.mcode.wifi` daemon is parked**
+  (`com.mcode.wifi.plist.disabled-*`). It ran `wpa_supplicant` with a saved
+  profile, but the Realtek `osx` shim never receives scan results back from the
+  driver, so it can never associate. Leave it parked.
+* **The macOS Wi-Fi menu stays greyed** — that is expected, not a fault. Apple's
+  stack does not own this adapter (`networksetup -setairportnetwork` answers
+  *"All Wi-Fi network services are disabled"*); the vendor menu-bar app is the UI.
+
+### 3d.9 Unmount and fsck the ESP after you mount it
+
+**What you will see:** after a macOS session that mounted the ESP, the next boot
+produces **no OpenCore log** — and the log is the only record of what the
+bootloader actually loaded.
+
+**Why:** OpenCore writes its log to the ESP root only when the FAT is clean.
+macOS writing to the ESP leaves it dirty.
+
+**The fix** — after **any** mount:
+
+```bash
+sudo diskutil unmount /dev/disk0s1
+sudo fsck_msdos -y /dev/disk0s1
+```
+
+Use `diskutil unmount`, not a bare `umount`: a bare `umount` can fail with
+*"Resource busy"*, and an `fsck_msdos` that then runs against a mounted volume
+does nothing ("NO WRITE") and leaves the FAT dirty.
+
+### 3d.10 The stick's `SSDT-HPET.aml` is ASL source, not compiled AML
+
+OpenCore rejects it with *"Invalid Parameter"*. Keep that entry **disabled**.
+A real compiled AML is still missing for the Darwin 21 recovery — and the
+macOS 15.8.3 recovery entry is hidden behind **Spacebar** in the picker.
+
+### 3d.11 `Kernel → Block` for IONDRVSupport cannot work on macOS 15.8.3
+
+The 1401 app sets it; OpenCore logs *"Prelinked blocker (Exclude) … - Unsupported"*
+because that kext lives in the sealed `SystemKernelExtensions.kc`, not in the
+BootKC. **It does not matter:** with the driver on, the driver's own
+`NVRMFBClaim` holds the IOFramebuffer match category and blocks
+`IONDRVFramebuffer` itself.
+
+### 3d.12 Use exactly the 25 patches
+
+`03-amd-patches/patches-master.plist` is the verified set — **25 patches**.
+Enabling two PAT-patch variants (a `15.0+` **and** a `10.13+` one) breaks
+HDMI/DP audio and can stop the boot (§3 step 6). Do not add patches of your own
+"just in case": two extra AMD patches were tried while chasing a crash, and they
+changed nothing at all.
+
+### 3d.13 "About This Mac" opens nothing — a known limitation
+
+**What you will see:** the Apple-menu *"About This Mac"* item launches *System
+Information*, which intermittently crashes with `EXC_BAD_ACCESS`/SIGBUS **inside
+the kernel** (`io_registry_entry_from_path`, reached from the "is the memory
+upgradeable" query).
+
+**Why:** it works on the GPU-free stick and crashes with the driver active, so
+the trigger is the NullMoth driver registering its PCI service.
+
+**It is cosmetic and not fixable from the config.** The GPU is at 4 GB / Metal 3,
+the Wi-Fi reconnects by itself, and `system_profiler` is healthy.
+
+**Workaround:** *System Settings → General → About*, or `system_profiler` in the
+Terminal.
+
+### 3d.14 Never let a credential reach a public repository
+
+The offline installer writes the network name and password to
+`wifi-credentials.txt` **next to the script**. That file is git-ignored and must
+stay that way. This repository is public: a password that reaches git history
+stays reachable even after a history rewrite — rotate it at the router if it ever
+leaks.
 
 ---
 
@@ -1019,6 +1281,24 @@ does most of the hard config work for you.
 - `boot-args` = `nvfb=1 nvaccel=1 nvfbheads=4 -nvkmsnosmooth amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0`
 - `Kernel → Block` = `com.apple.iokit.IONDRVSupport` (Strategy `Exclude`)
 - `SecureBootModel` = `Disabled`
+
+**The boot-args the finished machine actually runs** — check yours against this
+list before the first boot:
+
+```
+-v keepsyms=1 alcid=1 npci=0x2000 gfxrst=4 nvfb=1 nvaccel=1 nvfbheads=4
+-nvkmsnosmooth amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0
+nvrmsettle=10000
+```
+
+* `-v` and `keepsyms=1` — **keep them**. Verbose boot is the only diagnostic
+  channel you have when the screen is the problem, and `keepsyms` keeps the
+  kernel symbols so a panic can be read.
+* `alcid=1` — the audio layout ID belongs in `boot-args` (§3 step 12).
+* `npci=0x2000` — the PCI-space setting; the app escalates it to `npci=0x3000`
+  itself if this board needs it (§6).
+* `nvrmsettle=10000` — **keep it**: it gives the card time to settle before the
+  framebuffer is published, and it is part of what upstream's 1401 asks for.
 
 **Your GTX 1650 is supported.** It's a Turing card (`10DE:1F82`), and the NullMoth driver
 ships a 247-entry table of NVIDIA display-card IDs covering GTX/RTX/Quadro families across
@@ -1176,21 +1456,35 @@ Adapter"* driver (V17), with the two kernel extensions extracted from it:
 
 #### The one real conflict — and how it dissolves
 
-The WiFi driver demands *"SIP Security must be disable (Fully disable)"*, while the
-NVIDIA driver needs the specific `csr-active-config = 0x0A43` bits. Those look like
-they collide. They don't — you just need the **union** of the two values:
+Two drivers can want different `csr-active-config` bits: the NVIDIA driver needs the
+specific `0x0A43` value, and the **native** Airport kext wanted *"SIP Security must
+be disable (Fully disable)"* (`0x0077`). Those look like they collide. They don't —
+you take the **union**:
 
 ```
 0x0A43   bits the NVIDIA driver needs
-0x0077   csrutil disable -- SIP fully off, what the WiFi driver wants
+0x0077   csrutil disable -- SIP fully off, what the *native* kext wanted
 ------
 0x0A77   the union -- contains every bit of BOTH
 ```
 
 `0x0A77 & 0x0A43 == 0x0A43`  ✅ NVIDIA driver satisfied
-`0x0A77 & 0x0077 == 0x0077`  ✅ WiFi driver satisfied
+`0x0A77 & 0x0077 == 0x0077`  ✅ native kext satisfied
 
-**One value satisfies both drivers.** `finish-efi.bat --wifi` writes it for you.
+**Which value do you actually need?**
+
+| Where | Value | Why |
+|---|---|---|
+| **The internal SSD (your machine)** | **`0x0A43`** | this is what the finished machine runs — GPU **and** the vendor Wi-Fi, both working. The **vendor** Realtek stack does *not* need SIP fully off |
+| **The GPU-free fallback stick** | `0x0A77` | no GPU lives there; the union keeps the Wi-Fi side happy and costs nothing |
+
+`finish-efi.bat --wifi` writes `0x0A77`. That is the right value for the
+**fallback stick**, and harmless on the internal drive (it is a strict superset
+of `0x0A43`) — but the machine itself only needs `0x0A43`.
+
+> **Never add the native `RTL8188EAirport.kext`** from `05-wifi/kexts/` next to the
+> vendor kext. It is kept there for reference only: it wants the `0x0077` bits, and
+> two IO80211 providers on one adapter means device-access conflicts. See §3d.
 
 #### Apply it — one command, on the stick, before you install
 
@@ -1207,11 +1501,22 @@ with it.
 
 #### Then, inside macOS
 
+> **Do this first:** install the vendor stack with the kit's script, which puts
+> every piece where the app expects it:
+> ```bash
+> bash 06-tools/mcode-install-wlan.sh      # on the Mac
+> ```
+> The app's own installer does **not** lay out the setuid helper and the saved
+> network correctly on its own — that is exactly how the "it forgets the password
+> on every boot" problem starts. §3d.5 has the whole story.
+
 1. Unzip `05-wifi\Wireless.USB.OC.Big.Sur.Adapter-V17.zip` and open
    **"Wireless USB OC Big Sur Adapter.app"**. It installs the menu-bar helper
    (`RtWlanHelper`) the driver uses to connect, and re-copies the kexts into your
    EFI. It also re-runs its own `PlistBuddy` merge over `Kernel → Add` — usually a
    no-op, since the entries are already there with identical content.
+   **Join your network once in the app's own dialog** — the app has to write the
+   saved-network file itself (§3d.6); a hand-written file is silently ignored.
 2. **Plug the dongle into a rear port.** Your USB map only covers the six rear
    ports; the front-panel header is not mapped, so a dongle in the front won't be
    seen.
@@ -1273,7 +1578,7 @@ xcode-select --install
 ---
 
 ## 7. Verification I performed
-- All 21 files in `SHA256SUMS.txt` pass their SHA256 checks — no corrupt downloads
+- All 42 files in `SHA256SUMS.txt` pass their SHA256 checks — no corrupt downloads
 - `BaseSystem.dmg` was verified chunk-by-chunk against Apple's `BaseSystem.chunklist` at download
   time ("Image verification complete") — it is an authentic, unmodified Apple image
 - `1401-Windows-2.7.2.zip` SHA256 matches the **official** `SHA256SUMS.txt` published upstream ✅
