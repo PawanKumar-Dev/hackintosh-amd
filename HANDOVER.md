@@ -267,8 +267,8 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 * `python 06-tools/verify-release.py` → **0 failures**
 * `python 06-tools/check-configs.py` → **0 failures**
 * `python 06-tools/verify-guide.py` → **0 failures** — the build guide
-  (`START-HERE.md`) still covers all 14 pitfalls, names only files that exist,
-  and quotes the numbers the repository actually has.
+  (`START-HERE.md`) still covers every pitfall in its §3d list, names only files
+  that exist, and quotes the numbers the repository actually has.
 * the machine checks in §3 → GPU 4 GB / Metal 3, `en1` with an address after
   an unattended cold boot, `nullmoth-remove` absent, the driver-off guard
   happy.

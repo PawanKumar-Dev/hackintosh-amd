@@ -1333,6 +1333,29 @@ nvrmsettle=10000
 **Your GTX 1650 is supported.** It's a Turing card (`10DE:1F82`), and the NullMoth driver
 ships a 247-entry table of NVIDIA display-card IDs covering GTX/RTX/Quadro families across
 macOS 15. The app's own self-test asserts every one of those IDs is accepted.
+### 3d.15 The machine can stop answering on the network
+
+**What you will see:** the machine is powered on, but SSH times out and the
+address it had yesterday answers nothing — a sweep of the whole subnet finds no
+other host on it.
+
+**Why:** two candidates, and from another machine you cannot tell them apart:
+
+1. **It went to sleep.** Turing sleep/wake bugs are a known open item (§4, §6),
+   and a sleeping Mac drops its Wi-Fi association and disappears from the
+   network entirely.
+2. **The link was lost while it was awake.** The root helper associates the
+   dongle **at boot** — that is the path that is proven to work unattended
+   (§3d.5). A link that drops *later* may not come back by itself until the next
+   boot.
+
+**The fix:** go to the machine. If it is asleep, wake it (a key press or the
+power button) and look at `ifconfig en1` — if the helper re-associated, `en1`
+has its address again and SSH comes straight back. If it is awake and `en1` has
+no address, open the vendor app and re-join the network once; its own log says
+whether it associated (`WirelessAssoc`, `ApplyTheProfileAndTryToConnect`).
+Rebooting always works, because the boot-time association is the one that
+never fails.
 
 ### 🪄 Your three NVIDIA cards, compared
 

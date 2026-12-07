@@ -64,6 +64,8 @@ PITFALLS = [
     ("3d.12", "Use exactly the 25 patches", ["patches-master.plist"]),
     ("3d.13", "About This Mac", ["io_registry_entry_from_path", "System Settings → General → About"]),
     ("3d.14", "Never let a credential reach", ["wifi-credentials.txt"]),
+    ("3d.15", "The machine can stop answering on the network",
+     ["sleep", "ifconfig en1", "ApplyTheProfileAndTryToConnect"]),
 ]
 
 for pid, heading, markers in PITFALLS:

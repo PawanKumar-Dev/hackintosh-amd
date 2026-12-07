@@ -68,8 +68,8 @@ python 06-tools/verify-guide.py
 The build guide (`START-HERE.md`) is the one document a new person follows, so
 it is the one that rots. This verifier is the guard:
 
-* every pitfall from the project's history (the **§3d** list, 14 of them) is
-  still present, each with its key markers — the `nullmoth-remove` rule, the
+* every pitfall from the project's history (the whole **§3d** list) is still
+  present, each with its key markers — the `nullmoth-remove` rule, the
   GPU-free fallback, the vendor Wi-Fi layout, the `NSKeyedArchiver` store, the
   ESP fsck, and so on;
 * every kit file the guide names still exists on disk — so a renamed or

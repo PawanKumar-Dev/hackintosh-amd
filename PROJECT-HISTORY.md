@@ -966,6 +966,46 @@ corrected to do exactly that.
 
 ---
 
+## 8e. The guide audit (2026-12-07) — and the machine that vanished
+
+A second pass over **the build guide** (`START-HERE.md`) asked a blunt
+question: if a new person follows it, do they walk into the traps we hit?
+The answer was **no** — the guide was strong on the Windows/build side and
+silent on most of the hard-won lessons. Eleven defects were found and fixed:
+
+* the **`nullmoth-remove` rule was missing entirely** (the 5 MB display);
+* the **1401 app rewrites every OpenCore** — the GPU-free-fallback rule was
+  absent;
+* the **picker pitfalls** (`ScanPolicy = 0`, `HideAuxiliary`, the custom entry)
+  were absent;
+* the **working boot-args** were incomplete (`-v keepsyms=1`, `alcid=1`,
+  `npci=0x2000`, `nvrmsettle=10000`);
+* the **csr "union" claim was wrong** for the vendor stack (`0x0A43` is enough);
+* the whole **macOS-side Wi-Fi procedure** — the vendor layout, the install
+  script, the `NSKeyedArchiver` store, the three install traps — was missing,
+  and the guide described the app's own installer, which is exactly what failed;
+* the **ESP unmount + fsck rule** was missing;
+* the guide pointed at **`MountEFI.bat`, which does not exist** (and MountEFI is
+  a macOS tool anyway) — now the Windows `mountvol` route;
+* the **kit-file count** was given as 21, then 23/23, then 38 — it is 42;
+* "**WiFi will not work** until you replace the dongle" was simply wrong.
+
+The guide now has a **§0** (the whole build on one page) and a **§3d**
+(every pitfall, each with *what you will see / why / the exact fix*), and a new
+`06-tools/verify-guide.py` fails if a pitfall, a file reference or a number in
+the guide drifts from the repository.
+
+**And then the machine vanished.** At 20:38 it was up, reachable, GPU at 4 GB /
+Metal 3, `en1` active. By 21:00 SSH timed out, the old address answered
+nothing, and a sweep of the whole /24 found **no host at all** — only this
+Lenovo and the router. Two candidates, indistinguishable from the other side:
+it **slept** (the known Turing sleep/wake bug), or the **link dropped** while
+it was awake — the root helper associates the dongle *at boot*, and a link lost
+later may not come back until the next boot. That question is now
+**START-HERE.md §3d.15**, and the diagnosis is still open.
+
+---
+
 ## 9. Verification commands that proved each step
 
 ```bash
