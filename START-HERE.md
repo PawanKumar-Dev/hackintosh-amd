@@ -28,6 +28,36 @@ Collected 2026-11-05. Total ~1.5 GB **including the macOS 15.8 Sequoia recovery 
 
 ---
 
+## 0. The build on one page
+
+If you read nothing else, read this — and then **§3d**, the list of the
+pitfalls that cost us the most time.
+
+| # | Where | What | Guide |
+|---|---|---|---|
+| 1 | **Ryzen PC (Windows)** | copy the kit across, plug in the external drive | §3b step 1 |
+| 2 | **Ryzen PC** | `preflight.bat` — a read-only fact + blocker report | §3b step 1 |
+| 3 | **Ryzen PC** | BIOS: `Launch CSM` = Disabled, Secure Boot = Other OS, XHCI Hand-off on, SATA AHCI, Fast Boot off | §3 step 1 |
+| 4 | **Ryzen PC** | map the USB ports (`Windows.exe`, **as Administrator**) | §3 step 2 |
+| 5 | **Ryzen PC** | format the stick **FAT32** (Windows defaults to exFAT on big sticks) | §3b step 3 |
+| 6 | **Ryzen PC** | run the **1401 app** as Administrator — it needs the internet once | §3b step 4 |
+| 7 | **Ryzen PC** | `finish-efi.bat --wifi <letter>` — stages the map, the SSDT and the Wi-Fi driver, then validates the config | §3b step 5 |
+| 8 | **any PC** | *(offline route only)* `make-offline-usb.bat` + `download-macos-files.bat` | §2b |
+| 9 | **Ryzen PC** | boot the stick → install macOS onto the **internal 240 GB SSD** | §3c step 1 |
+| 10 | **Ryzen PC** | copy the stick's `EFI` folder onto the internal drive | §3c step 2 |
+| 11 | — | reboot **without** the stick | §3c step 3 |
+| 12 | **macOS** | install the NVIDIA driver (the `1401-Mac` app or the NullMoth `install.sh`), then reboot | §3c step 4 |
+| 13 | **macOS** | apply the `nullmoth-remove` rule → `NVRAM → Delete` | **§3d.2** |
+| 14 | **macOS** | install the vendor Wi-Fi stack (`mcode-install-wlan.sh`), then join the network once in the app | **§3d.5**, **§3d.6** |
+| 15 | **macOS** | unmount + fsck the ESP so OpenCore keeps logging | **§3d.9** |
+| 16 | — | verify: GTX 1650 / 4 GB / Metal 3, and `en1` with an address | §3c step 5 |
+
+**The two rules that matter most:** the **fallback stick stays GPU-free**
+(§3d.1) and **`nullmoth-remove` goes into `NVRAM → Delete`** (§3d.2). Get those
+two right and the rest is a build you can follow.
+
+---
+
 ## 1. What's here
 
 | Folder | File | Version | What it's for |
