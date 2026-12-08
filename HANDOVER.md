@@ -107,7 +107,7 @@ The **internal SSD** was then verified the same way, with the ESP mounted
 (`06-tools/deep-verify-mac.sh`): the live `EFI/OC/config.plist` hashes to
 `7b9f55b2…` and `EFI/BOOT/config.plist` to `333c6287…` — **byte-identical** to
 `09-final-configs/internal-OC.plist` / `internal-BOOT.plist`. The OpenCore log
-of the running boot (`opencore-2026-12-06-093956.txt`, now in
+of the running boot (`opencore-2026-12-08-140721.txt`, now in
 `docs/evidence/`) confirms it independently: *"Loaded configuration of 47697
 bytes"* — the size of the repository's copy.
 
@@ -151,7 +151,7 @@ the macOS installer payload, the tools, the safe-baseline copies).
 08-offline-installer/     the offline install path (no internet needed)
 09-final-configs/         the four LIVE config.plist files + how to apply them
 docs/01..06               the deep dives (hardware, OpenCore, GPU, Wi-Fi, log, tools)
-docs/evidence/            OpenCore's own logs: the running boot + the boot that reconnected by itself
+docs/evidence/            OpenCore's own logs: the newest boot, the one before it, and the boot that reconnected by itself
 docs/screenshots/         34 captioned photographs of the sessions
 docs/releases/v1.0.0.md   the release notes
 PROJECT-HISTORY.md        the full chronicle, §8c = the "About This Mac" investigation

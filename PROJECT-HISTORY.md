@@ -962,7 +962,9 @@ busy"* and the `fsck_msdos` that followed therefore ran against a **mounted**
 volume ("NO WRITE") and left the FAT **marked dirty** — which means OpenCore
 would not write a log on the next boot. The fix is `sudo diskutil unmount
 /dev/disk0s1` followed by `sudo fsck_msdos -y /dev/disk0s1`. The script was
-corrected to do exactly that.
+corrected to do exactly that — and **proved** on the 2026-12-08 run: *"Volume
+EFI on disk0s1 unmounted"*, a clean `fsck_msdos`, and a fresh boot log for the
+19:37 boot.
 
 ---
 
@@ -1007,7 +1009,11 @@ later may not come back until the next boot. That question is now
 **Resolved on 2026-12-08.** The machine came back at **19:37:35** and — one
 minute later, with nobody logged in — the root helper had rewritten the
 profile store again: the **third** unattended auto-connect (2026-12-06 12:32,
-2026-12-07 20:06, 2026-12-08 19:37). The GPU was still on, the driver-off flag
+2026-12-07 20:06, 2026-12-08 19:37). That boot's own OpenCore log
+(`opencore-2026-12-08-140721.txt`, now in `docs/evidence/`) shows the internal
+SSD loading **47697 bytes** — the repository's config — with the driver-off
+flag absent and the vendor Realtek kexts injected, **with the stick plugged
+in**. The GPU was still on, the driver-off flag
 was still absent. The USB stick was plugged back in on that boot and **the
 1401 app had not touched it**: both live stick configs hashed byte-for-byte to
 the repository's copies, the boot-args were still the dormant GPU-free string,

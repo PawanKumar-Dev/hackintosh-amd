@@ -5,8 +5,42 @@ FAT32 partition — no reconstruction, no editing.
 
 | File | Boot | What it proves |
 |---|---|---|
-| `boot-log-2026-12-06-093956.txt` | 2026-12-06 15:10 IST (09:39 UTC) — the boot the machine is running right now | the internal SSD's own OpenCore booted, loaded **the configuration in this repository**, the GPU driver stayed on, the vendor Realtek driver was injected |
+| `boot-log-2026-12-08-140721.txt` | 2026-12-08 19:37 IST (14:07 UTC) — the newest boot, **with the USB stick attached** | everything at once: the internal SSD's own OpenCore booted, loaded **the configuration in this repository**, the GPU driver stayed on, the vendor Realtek driver was injected and associated by itself |
+| `boot-log-2026-12-06-093956.txt` | 2026-12-06 15:10 IST (09:39 UTC) | the same, for the boot that was running at the time of the first verification |
 | `boot-log-2026-12-06-070239.txt` | 2026-12-06 12:32 IST (07:02 UTC) | the cold reboot that **reconnected to the Wi-Fi by itself**, with no password typed and nobody logged in, while the GPU came up at 4 GB / Metal 3 |
+
+---
+
+## 0. The newest boot — `boot-log-2026-12-08-140721.txt`
+
+SHA-256 `785bb2725f5ca59a9f02b52dd053f7b9ef0b0c3a7a15e235ba64a8fcb16c4934`,
+262 144 bytes, copied from the live ESP on 2026-12-08 at 19:56 IST.
+
+```
+00:000 00:000 OC: Booter path - \EFI\BOOT\BOOTX64.EFI          ← the internal SSD's copy booted
+00:000 00:000 OC: Loaded configuration of 47697 bytes           ← = 09-final-configs/internal-BOOT.plist
+00:241 00:010 OC: Deleting NVRAM 7C436110-…:nullmoth-remove - Not Found
+09:306 00:005 AAPL: #[EB|MBA:NV] <"-v keepsyms=1 alcid=1 npci=0x2000 gfxrst=4 nvfb=1 nvaccel=1
+                        nvfbheads=4 -nvkmsnosmooth amfi_get_out_of_my_way=0x1 amfi=0x80
+                        ipc_control_port_options=0 nvrmsettle=10000">
+11:111 00:076 OC: Prelinked injection RtWlanU.kext (Realtek RTL8188EU WiFi driver) - Success
+11:181 00:024 OC: Prelinked injection RtWlanU1827.kext (Realtek RTL8188EU WiFi driver) - Success
+03:462 00:005 OCB: Adding custom entry 1401: Remove NVIDIA driver (tool|B:0) -> NullMothSafe.efi
+```
+
+This is the boot of **2026-12-08 19:37 IST** — the one that came back after the
+machine had been dark for a day, with the **USB stick plugged in**. It is the
+clearest single piece of evidence in the project, because it shows all of it at
+once:
+
+* the internal SSD's OpenCore booted and loaded **exactly** the configuration
+  in this repository (47697 bytes);
+* the driver-off flag was absent, so the NVIDIA driver stayed **on**;
+* the GPU boot-args, including `nvrmsettle=10000`, reached the kernel;
+* the **vendor** Realtek kexts were injected — and the root helper associated
+  the dongle **one minute later**, with nobody logged in;
+* the **stick** was attached throughout, and its own config was never
+  re-armed by the 1401 app (see §3).
 
 ---
 
@@ -133,7 +167,7 @@ did so again on a different day, from a cold boot. The `StatusBarApp` was
 already running as well. No password was typed and no session was opened —
 which is the whole point of this project's Wi-Fi work.
 
-### The third proof — 2026-12-08
+### The third proof — 2026-12-08 (and its boot log, §0)
 
 The machine then went dark: at 20:38 it was up and reachable, and by 21:00 it
 answered nothing at all — not even a ping, and a sweep of the whole subnet
