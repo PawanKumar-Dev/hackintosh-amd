@@ -132,3 +132,49 @@ re-read the archived profile and associated the dongle **by itself**, and it
 did so again on a different day, from a cold boot. The `StatusBarApp` was
 already running as well. No password was typed and no session was opened —
 which is the whole point of this project's Wi-Fi work.
+
+### The third proof — 2026-12-08
+
+The machine then went dark: at 20:38 it was up and reachable, and by 21:00 it
+answered nothing at all — not even a ping, and a sweep of the whole subnet
+found no host (the build guide's **§3d.15** explains the two possible causes;
+from another machine they cannot be told apart). It came back at
+**19:37:35 on 2026-12-08**, and again **one minute later**, with nobody logged
+in:
+
+```
+/Library/Application Support/WLAN/com.realtek.utility.wifi/ProfilesList.plist
+-rw-r--r--  1 pk  staff  2286 Dec  8 19:38 ProfilesList.plist     ← rewritten by the helper
+-rw-rw-r--  1 pk  staff   317 Dec  8 19:38 wifiUtility.plist
+```
+
+with the GPU still on (`nullmoth-remove` absent, `nullmoth-nv-ok = 1`, GTX 1650
+/ 4 GB / Metal 3) and the same DHCP address.
+
+That is the **third** unattended auto-connect, on three separate boots —
+**2026-12-06 12:32**, **2026-12-07 20:06**, **2026-12-08 19:37**. The root
+helper re-reads the archived profile and associates the dongle every time,
+without a password and without a login.
+
+### The same boot, with the USB stick attached — Rule 1 still holds
+
+With the stick plugged back in, its two live configs hashed **exactly** to the
+repository's copies:
+
+```
+3e613e9eeb68056da02f13fced5dd01fcfc096456ef3cf90b9d3a1485a390c61   /Volumes/MACOSOC/EFI/OC/config.plist
+a7983f7ae61acb39ff93649dd35a94a28046a952d63df4279b66cc0bfb28f6c2   /Volumes/MACOSOC/EFI/BOOT/config.plist
+```
+
+and the fallback was still dormant:
+
+```
+boot-args = -v keepsyms=1 alcid=1 npci=0x2000 nv_disable=1 gfxrst=4 -nvoff
+csr       = 0x0A77
+NVRAM → Delete = boot-args, ForceDisplayRotationInEFI, csr-active-config
+                      (no nullmoth-remove → the stick's removal tools still work)
+```
+
+The 1401 app had **not** re-armed the stick. Both partitions mounted cleanly
+(`MACOSOC` 2.1 GB FAT32, `MACOS-SETUP` 998 GB exFAT) and the installer payload
+is still on the data partition.

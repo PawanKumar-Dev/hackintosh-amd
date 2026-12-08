@@ -1004,6 +1004,17 @@ it was awake — the root helper associates the dongle *at boot*, and a link los
 later may not come back until the next boot. That question is now
 **START-HERE.md §3d.15**, and the diagnosis is still open.
 
+**Resolved on 2026-12-08.** The machine came back at **19:37:35** and — one
+minute later, with nobody logged in — the root helper had rewritten the
+profile store again: the **third** unattended auto-connect (2026-12-06 12:32,
+2026-12-07 20:06, 2026-12-08 19:37). The GPU was still on, the driver-off flag
+was still absent. The USB stick was plugged back in on that boot and **the
+1401 app had not touched it**: both live stick configs hashed byte-for-byte to
+the repository's copies, the boot-args were still the dormant GPU-free string,
+and `NVRAM → Delete` still did **not** contain `nullmoth-remove` — Rule 1
+holds. Whether the machine had slept or been powered off in the intervening
+hours cannot be told from the network side, so §3d.15 keeps both candidates.
+
 ---
 
 ## 9. Verification commands that proved each step
