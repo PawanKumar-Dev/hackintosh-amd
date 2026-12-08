@@ -59,6 +59,32 @@ clean tip, so neither the two credential files nor the `_work/` scratch are in
 it), 0 failures.
 
 
+### `verify-consistency.py` — check that the docs agree with the repository
+
+```powershell
+python 06-tools/verify-consistency.py
+```
+
+A documentation bug is invisible until someone follows it. This verifier
+compares **every markdown file** against the ground truth:
+
+* every screenshot, pitfall, patch and kit-file count quoted anywhere in the
+  docs matches the reality (`docs/screenshots/README.md`, the §3d list,
+  `patches-master.plist`, `SHA256SUMS.txt`);
+* every `csr` value claimed is one the machine really uses — `0x0A43` on the
+  internal SSD, `0x0A77` on the stick, or the `0x0077` union term;
+* both live `boot-args` strings are quoted **verbatim** in the build guide;
+* `AGENTS.md` still carries the rules the live configs depend on (the
+  driver-off flag, the `NVRAM → Delete` list, the GPU-free fallback, the app
+  that rewrites every OpenCore);
+* the **published release body** agrees with the repository.
+
+Two statements are deliberately exempt because they are history, not claims:
+*"23/23 files verified"* (what the Ryzen PC had at the time) and *"27
+patches"* (the set before the two extras were removed).
+
+Last run: **0 failures**.
+
 ### `verify-guide.py` — check that the build guide still covers every pitfall
 
 ```powershell

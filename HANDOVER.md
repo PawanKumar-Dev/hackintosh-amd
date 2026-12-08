@@ -246,6 +246,7 @@ smart quotes turn `grep -E 'inet |…'` into a shell that waits forever at
 | verify a published release against its tag | `python 06-tools/verify-release.py <clone>` |
 | cross-check the four configs in `09-final-configs/` | `python 06-tools/check-configs.py` |
 | check the build guide still covers every pitfall | `python 06-tools/verify-guide.py` |
+| check that the docs agree with the repository | `python 06-tools/verify-consistency.py` |
 | fingerprint the internal SSD's live ESP (root) | `sudo sh /Users/pk/mcode-kit/deep-verify.sh` (script in `06-tools/deep-verify-mac.sh`) |
 | mount the internal SSD's ESP | `sudo fsck_msdos -y /dev/disk0s1 && sudo mount_msdos /dev/disk0s1 /private/tmp/efi` |
 | release it again (so OpenCore can log) | `sudo diskutil unmount /dev/disk0s1` |
@@ -269,6 +270,9 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 * `python 06-tools/verify-guide.py` → **0 failures** — the build guide
   (`START-HERE.md`) still covers every pitfall in its §3d list, names only files
   that exist, and quotes the numbers the repository actually has.
+* `python 06-tools/verify-consistency.py` → **0 failures** — every number in
+  every markdown file still matches the repository, and the published release
+  body agrees with it.
 * the machine checks in §3 → GPU 4 GB / Metal 3, `en1` with an address after
   an unattended cold boot, `nullmoth-remove` absent, the driver-off guard
   happy.

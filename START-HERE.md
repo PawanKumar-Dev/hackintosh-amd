@@ -782,7 +782,7 @@ most of this for you — but the BIOS check and the final verification are still
       GPU, whether Windows boots UEFI or Legacy, every disk's partition style
       (GPT/MBR) and free/unallocated space, **BitLocker status**, whether a
       RAID/VMD controller is active, the attached USB devices, whether Python 3
-      is installed, and it **verifies all 38 kit files against `SHA256SUMS.txt`**
+      is installed, and it **verifies all 42 kit files against `SHA256SUMS.txt`**
       so you know the copy across was clean.
 
       It writes everything to `preflight-report.txt` and prints a **BLOCKERS**
@@ -894,7 +894,7 @@ most of this for you — but the BIOS check and the final verification are still
   | WiFi dongle | **Realtek RTL8188EU** (`0BDA:8179`) | not usable with macOS's own AirPort driver — the **vendor Realtek stack** in `05-wifi/` is what works, and it reconnects by itself (see the WiFi section) |
   | RAM | **8 GB** | workable, but 16 GB would be much more comfortable |
   | Python | 3.15.2, running as Administrator | `finish-efi.bat` will run |
-  | Kit integrity | **23/23 files verified** on the Ryzen PC at the time (42 now, after the WiFi driver, the offline installer and the evidence logs were added) | the copy across was clean |
+  | Kit integrity | **23/23 files verified** on the Ryzen PC at the time (42 now, after the WiFi driver and the offline installer were added) | the copy across was clean |
 
 - [x] All 42 kit files verify against `SHA256SUMS.txt`
 
