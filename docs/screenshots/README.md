@@ -12,7 +12,7 @@ Click any image to open it full size.
 
 | # | Time | Image | What it shows |
 |---|---|---|---|
-| 00 | 10-11 | [10-11-2026-preflight.png](10-11-2026-preflight.png) | the very first day: `preflight.ps1` on the Ryzen PC before anything was built — the machine's identity, its GPT disks and the kit's checksum state |
+| 00 | 10-11 | [00-10-11-preflight.png](00-10-11-preflight.png) | the very first day: `preflight.ps1` on the Ryzen PC before anything was built — the machine's identity, its GPT disks and the kit's checksum state |
 | 01 | 09:10 | [01-09-10.jpg](01-09-10.jpg) | macOS Recovery, the installer's **Wi-Fi Network** step (WPA2-PSK password prompt). The credentials file on the stick is plain text, so running it as a shell script produces a syntax error. |
 | 02 | 09:41 | [02-09-41.jpg](02-09-41.jpg) | Recovery Terminal: `networksetup -setairportnetwork` → **"All Wi-Fi network services are disabled"** — the Realtek adapter is not an AirPort device, so Apple's own tooling can never drive it. |
 | 03 | 09:45 | [03-09-45.jpg](03-09-45.jpg) | The vendor's **StatusBarApp** menu during the install: `USB-WiFi: On`, `Turn USB-WiFi Off`, `✓ Pro 5G` with a padlock and signal bars, `Join Other Network…`, `WPS… ⌘W`, `Open Wireless Utility… ⌘O`. |
