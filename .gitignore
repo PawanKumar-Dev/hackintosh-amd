@@ -49,3 +49,13 @@ desktop.ini
 # Python bytecode caches - never tracked.
 __pycache__/
 *.pyc
+
+# ---------------------------------------------------------------------------
+# The local-only kit: the pre-organisation bundle, the 14.9 GB macOS payload
+# copy, the ACPI experiment folder, the first-day artefacts and the built
+# ThinkPad EFI (it carries this laptop's SMBIOS serials - never publish it).
+# ---------------------------------------------------------------------------
+90-local-kit/
+
+# the USB mapper writes its kext next to the tool
+04-usb/tool-windows/Windows-patched/UTBMap.kext/

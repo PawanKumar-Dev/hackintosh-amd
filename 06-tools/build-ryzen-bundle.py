@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 KIT = Path(r"C:\Projects\hackintosh-amd")
-OUT = Path(r"C:\Projects\ryzen-pc-bundle")
+OUT = Path(r"C:\Projects\hackintosh-amd\90-local-kit\ryzen-pc-bundle")
 
 WANT_DIRS = [
     "06-tools",

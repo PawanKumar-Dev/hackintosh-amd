@@ -1,0 +1,5 @@
+macOS Sequoia 15.8.3 (24H241) payload - Apple's own CDN
+Verify with:  certutil -hashfile <file> SHA256
+
+InstallAssistant.pkg  15667278673 bytes
+  sha256 651a980c766cd168427e971fb7044cc2317351b5bda5e9bffe18fff25096d645

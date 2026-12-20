@@ -152,8 +152,15 @@ the macOS installer payload, the tools, the safe-baseline copies).
 09-final-configs/         the four LIVE config.plist files + how to apply them
 docs/01..06               the deep dives (hardware, OpenCore, GPU, Wi-Fi, log, tools)
 docs/evidence/            OpenCore's own logs: the newest boot, the one before it, and the boot that reconnected by itself
-docs/screenshots/         34 captioned photographs of the sessions
+docs/screenshots/         35 captioned photographs of the sessions
 docs/releases/v1.0.0.md   the release notes
+10-thinkpad-x1-carbon/    the second machine: an Intel Tiger Lake X1 Carbon, its own
+                          OpenCore build, the scripts that build it and its USB map,
+                          and the plan - the built EFI itself stays local (it carries
+                          that laptop's SMBIOS serials)
+90-local-kit/              LOCAL ONLY, git-ignored: the pre-organisation kit bundle,
+                          the 14.9 GB macOS payload copy, the ACPI tables the 1401 app
+                          generates, the first day's artefacts and the built ThinkPad EFI
 PROJECT-HISTORY.md        the full chronicle, §8c = the "About This Mac" investigation
 AGENTS.md                 the rules of the road
 START-HERE.md             the build guide
@@ -247,6 +254,7 @@ smart quotes turn `grep -E 'inet |…'` into a shell that waits forever at
 | cross-check the four configs in `09-final-configs/` | `python 06-tools/check-configs.py` |
 | check the build guide still covers every pitfall | `python 06-tools/verify-guide.py` |
 | check that the docs agree with the repository | `python 06-tools/verify-consistency.py` |
+| build the ThinkPad's EFI and its USB map | `python 10-thinkpad-x1-carbon/build-efi.py` and `python 10-thinkpad-x1-carbon/map-usb.py` |
 | fingerprint the internal SSD's live ESP (root) | `sudo sh /Users/pk/mcode-kit/deep-verify.sh` (script in `06-tools/deep-verify-mac.sh`) |
 | mount the internal SSD's ESP | `sudo fsck_msdos -y /dev/disk0s1 && sudo mount_msdos /dev/disk0s1 /private/tmp/efi` |
 | release it again (so OpenCore can log) | `sudo diskutil unmount /dev/disk0s1` |
@@ -273,6 +281,8 @@ and `kmutil rebuild` rebuilds the auxiliary collection.
 * `python 06-tools/verify-consistency.py` → **0 failures** — every number in
   every markdown file still matches the repository, and the published release
   body agrees with it.
+* the ThinkPad EFI: `python 10-thinkpad-x1-carbon/build-efi.py` → **ocvalidate
+  passes with no issues** (OpenCore 1.0.8, MacBookPro16,2, 24 kexts, 7 SSDTs).
 * the machine checks in §3 → GPU 4 GB / Metal 3, `en1` with an address after
   an unattended cold boot, `nullmoth-remove` absent, the driver-off guard
   happy.
@@ -354,7 +364,7 @@ the password: **0 hits**.
 | understand the Wi-Fi work | `docs/04-wifi-realtek.md` |
 | learn from the failures, in order | `docs/05-troubleshooting-log.md` |
 | use the scripts | `docs/06-tools-reference.md` |
-| see the screens | `docs/screenshots/README.md` (34 images) |
+| see the screens | `docs/screenshots/README.md` (35 images) |
 | read the whole chronicle | `PROJECT-HISTORY.md` |
 | know the rules | `AGENTS.md` |
 | see OpenCore's own boot logs (the running boot and the boot that reconnected by itself) | `docs/evidence/` |

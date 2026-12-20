@@ -71,6 +71,7 @@ Two ESPs, deliberately different:
 | learn from the failures, in order | **[docs/05-troubleshooting-log.md](docs/05-troubleshooting-log.md)** |
 | use the scripts | **[docs/06-tools-reference.md](docs/06-tools-reference.md)** |
 | read the whole chronicle | **[PROJECT-HISTORY.md](PROJECT-HISTORY.md)** |
+| build the same kit on a **second machine** (an Intel X1 Carbon) | **[10-thinkpad-x1-carbon/](10-thinkpad-x1-carbon/)** — its own OpenCore build, the scripts that produce it, and the plan |
 | know the rules of the road | **[AGENTS.md](AGENTS.md)** |
 | see the screens | **[docs/screenshots/](docs/screenshots/README.md)** |
 
@@ -129,3 +130,37 @@ the driver stay off by design. The fix belongs in
   release archives and checksums are in `SHA256SUMS.txt`.
 * The Wi-Fi credentials in this project are personal to the machine they were
   taken from and are not published here.
+
+---
+
+## One folder, everything in it
+
+This repository is the single home of the whole project. Everything that used
+to sit in loose folders under `C:\Projects` now lives here:
+
+```
+C:\Projects\hackintosh-amd\          <- this repository (the git repo, published to GitHub)
+├── 01-bootloader .. 09-final-configs  the kit that was built and verified
+├── 10-thinkpad-x1-carbon\             the ThinkPad X1 Carbon project (Tiger Lake, macOS 15.8)
+│   ├── PLAN.md  README.md             the plan and the write-up
+│   ├── build-efi.py  map-usb.py       builds the EFI and this machine's USB map, unattended
+│   ├── stage-kexts.py  verify-backup.py
+│   ├── config-template.plist          the ThinkPad configuration with placeholder serials
+│   └── BACKUP-VERIFICATION.txt        the proof that the Ryzen stick's backup is sound
+├── 90-local-kit\                      LOCAL ONLY - git-ignored, never published
+│   ├── ryzen-pc-bundle\               the original pre-organisation kit snapshot
+│   ├── macos-payload-offline\         the 14.9 GB macOS payload copy
+│   ├── ssdtcheck\                     the ACPI tables the 1401 app generates
+│   ├── ryzentosh-first-day\           the first day's preflight artefacts
+│   └── thinkpad-efi\                 the built ThinkPad EFI (it holds this laptop's SMBIOS serials)
+└── _work\  _preserve\                scratch and preserved originals (git-ignored)
+```
+
+**Backing up the project is now one folder.** `C:\Projects\hackintosh-amd` holds
+the kit, the documentation, the ThinkPad project and the local-only extras; the
+published part is the git repository itself.
+
+Two things deliberately stay out of the published tree: `90-local-kit\` (it holds
+this laptop's SMBIOS serials and a 14.9 GB payload that GitHub would refuse) and
+the Wi-Fi credential file, which is git-ignored.
+

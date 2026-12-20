@@ -1,0 +1,134 @@
+
+==========================================================================
+1. SYSTEM
+==========================================================================
+  Computer      : System Product Name
+  Manufacturer  : System manufacturer
+  CPU           : AMD Ryzen 5 1600 Six-Core Processor            
+  Cores/Threads : 6 physical / 12 logical
+  RAM           : 7.9 GB
+  Motherboard   : ASUSTeK COMPUTER INC. PRIME A320M-K
+  BIOS version  : 4801  (25-04-2019 05:30:00)
+
+  -> AMD CPU detected. This is the expected Ryzen 5 1600 (6C/12T).
+  -> The 1401 app will set the core-count patch to 6 (06 hex)
+
+==========================================================================
+2. GRAPHICS
+==========================================================================
+  NVIDIA GeForce GTX 1650
+     driver 32.0.15.6094, adapter RAM 4,095 MB
+
+  -> NVIDIA card present. This is the GTX 1650 (Path A).
+  -> The other cards (GTX 1030, GTX 210) should be OUT of the board.
+
+==========================================================================
+3. BOOT MODE AND SECURE BOOT
+==========================================================================
+  Windows is booted in UEFI mode.
+  SecureBoot enabled in Windows : 0
+
+  -> Good. CSM-off only works if Windows is already UEFI/GPT.
+
+==========================================================================
+4. PHYSICAL DISKS
+==========================================================================
+  Disk 0: WDC WDS240G2G0A-00JH30
+     224 GB   bus=SATA   style=GPT   BOOT,SYSTEM
+     health=Healthy   offline=False   read-only=False
+
+  Partitions:
+  Disk 0         0.2 GB  type=System       letter=--  <- EFI system partition  (small -- macOS wants ~1 GB here)
+  Disk 0         0.0 GB  type=Reserved     letter=--
+  Disk 0       222.6 GB  type=Basic        letter=C:
+  Disk 0         0.7 GB  type=Recovery     letter=--
+
+==========================================================================
+5. VOLUMES AND FREE SPACE
+==========================================================================
+  C:  NTFS        222.6 GB total,    157.4 GB free   label=''
+
+  macOS needs roughly 30 GB free to install (more if you keep applications).
+
+==========================================================================
+6. BITLOCKER  (the 1401 app refuses to build while this is on)
+==========================================================================
+  C::  Off   FullyDecrypted   encryption=None
+
+==========================================================================
+7. STORAGE CONTROLLER (RAID / VMD / Intel RST)
+==========================================================================
+  Microsoft Storage Spaces Controller
+  -> No RAID/VMD controller detected. Good.
+
+==========================================================================
+8. USB DEVICES CURRENTLY ATTACHED
+==========================================================================
+  Plug in every USB device you want to USE, then re-run this script.
+  The VID:PID codes below identify exactly which chipset each device uses.
+
+  OK       USB Input Device
+           VID_30FA&PID_0300
+  OK       USB Composite Device
+           VID_1A2C&PID_4DEA
+  OK       USB Input Device
+           VID_1A2C&PID_4DEA
+  OK       USB Input Device
+           VID_1A2C&PID_4DEA
+  OK       Realtek RTL8188EU Wireless LAN 802.11n USB 2.0 Network Adapter
+           VID_0BDA&PID_8179
+
+==========================================================================
+8b. WIRELESS ADAPTERS  (decides the WiFi kext plan)
+==========================================================================
+  Realtek RTL8188EU Wireless LAN 802.11n USB 2.0 Network Adapter
+     0BDA:8179
+  Realtek PCIe GbE Family Controller
+     10EC:8168
+
+  Unrecognised wireless hardware. Send the code above and it can be looked up.
+
+  macOS supports Broadcom WiFi natively. Realtek USB dongles do not work.
+  No Bluetooth adapter was reported, so there will be no Bluetooth in macOS.
+
+==========================================================================
+9. TOOLING ON THIS PC
+==========================================================================
+  py -3 --version -> Python 3.15.2
+  -> Python 3 found. finish-efi.bat will work.
+  Running as administrator : True
+  Secure Boot (Windows view)  : 0
+
+==========================================================================
+10. KIT FILE INTEGRITY ON THIS PC
+==========================================================================
+  verified OK : 23
+  bad hash    : 0
+  missing     : 0
+  -> Every kit file matches the manifest. The copy across was clean.
+
+==========================================================================
+11. CANDIDATE macOS TARGET DISKS
+==========================================================================
+  Disk 0  WDC WDS240G2G0A-00JH30                224 GB total     157 GB free       0 GB unallocated  GPT  BOOT
+
+  A good macOS target: a NON-boot disk with 40 GB+ free, or unallocated
+  space at the end of a disk, or a separate partition you can create.
+  Installing macOS over the Windows disk DESTROYS Windows and everything on it.
+  Back up your files before the install -- there is no undo.
+
+==========================================================================
+SUMMARY
+==========================================================================
+  BLOCKERS: none found. This PC looks ready for the 1401 app.
+
+  NOTES:
+  1. The EFI system partition is under 512 MB. macOS needs about 1 GB of EFI space on the disk you install it to.
+  2. Wireless adapter chipset not in the known list -- its VID:PID is needed to pick the right driver.
+  3. No spare drive and no unallocated space found. You may need to shrink a partition or attach a spare drive.
+
+  NEXT:
+   1. fix any blockers above
+   2. plug in every USB device you want to use
+   3. run the 1401 app as Administrator
+   4. run finish-efi.bat <your USB stick letter>

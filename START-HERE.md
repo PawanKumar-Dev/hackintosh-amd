@@ -20,7 +20,7 @@ Collected 2026-11-05. Total ~1.5 GB **including the macOS 15.8 Sequoia recovery 
 > | [docs/05-troubleshooting-log.md](docs/05-troubleshooting-log.md) | the chronological log, dead ends included |
 > | [docs/06-tools-reference.md](docs/06-tools-reference.md) | every script, what it does and how to run it |
 > | [docs/evidence/](docs/evidence/README.md) | OpenCore's own boot logs — the proof, straight off the ESP |
-> | [docs/screenshots/](docs/screenshots/README.md) | 34 photographs of the actual debugging session |
+> | [docs/screenshots/](docs/screenshots/README.md) | 35 photographs of the actual debugging session |
 > | [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md) | the release notes for the published `v1.0.0` |
 > | [PROJECT-HISTORY.md](PROJECT-HISTORY.md) | the full chronicle, minute by minute |
 > | [**HANDOVER.md**](HANDOVER.md) | **the context summary** — the verified state, the rules, the tools and the dead ends, in one file |

@@ -59,6 +59,20 @@ clean tip, so neither the two credential files nor the `_work/` scratch are in
 it), 0 failures.
 
 
+### `10-thinkpad-x1-carbon/` — the second machine
+
+The same kit, built for an **Intel Tiger Lake** laptop (an X1 Carbon Gen 9:
+i5-1145G7, Iris Xe `8086:9A49`, AX201, ALC287, ELAN touchpad):
+
+| Tool | What it does |
+|---|---|
+| `build-efi.py` | builds the whole EFI — OpenCore 1.0.8, 24 kexts, 7 SSDTs, `MacBookPro16,2` — and runs **ocvalidate** on it. The configuration is derived from the Ryzen PC's working NullMoth config, with every AMD/NVIDIA setting replaced by the Intel truth |
+| `map-usb.py` | builds `UTBMap.kext` for **this** machine, non-interactively: it drives the patched USBToolBox mapper with its menus, its WMI layer and its import-time side effects all bypassed (60 seconds instead of many minutes) |
+| `stage-kexts.py` | extracts the downloaded kext archives into a staging folder |
+| `verify-backup.py` | the three-gate verification of the Ryzen PC's stick backup (manifest, no orphans, byte-for-byte against the original) |
+| `config-template.plist` | the ThinkPad configuration with **placeholder serials** — the real ones live only in the local `90-local-kit\thinkpad-efi` |
+| `PLAN.md`, `README.md`, `BACKUP-VERIFICATION.txt` | the plan, the write-up and the proof that the backup is sound |
+
 ### `verify-consistency.py` — check that the docs agree with the repository
 
 ```powershell

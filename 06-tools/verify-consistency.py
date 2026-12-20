@@ -77,7 +77,7 @@ print("  csr internal=0x%X  stick=0x%X" % (csr(ib), csr(sb)))
 
 MD = []
 for root, dirs, files in os.walk(ROOT):
-    dirs[:] = [d for d in dirs if d not in (".git", "_work", "OpenCore-1.0.8-RELEASE",
+    dirs[:] = [d for d in dirs if d not in (".git", "_work", "90-local-kit", "OpenCore-1.0.8-RELEASE",
                                              "GenSMBIOS-master", "gibMacOS-master",
                                              "ProperTree-master", "MountEFI-master",
                                              "UnPlugged-main", "older-recovery",

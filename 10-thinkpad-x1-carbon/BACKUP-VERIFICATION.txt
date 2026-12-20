@@ -1,0 +1,46 @@
+Verification record - the Ryzen PC's USB stick backup
+=====================================================
+
+Taken and verified on 2026-12-12 (the Ryzen PC's stick = TOSHIBA MQ01ABD100,
+1 TB, two partitions: D: MACOSOC = the OpenCore EFI, E: MACOS-SETUP = the
+offline macOS payload and the tools).
+
+The backup went to F: (WD Elements 25A2) and was verified with three
+independent gates before the drive was disconnected:
+
+  1. every file in the backup re-hashed against BACKUP-MANIFEST.txt
+       -> 1088 / 1088 present, every hash correct
+  2. nothing in the backup outside the manifest
+       -> clean, no gaps and no orphans
+  3. every file re-compared against the ORIGINAL stick, byte for byte
+       -> 250 EFI files + 838 payload files identical to the original
+
+  475 seconds, ~38 GB read, 0 failures.
+
+What the backup contains (18.4 GB):
+
+  MACOSOC-EFI\          52.2 MB   250 files   the Ryzen PC's whole OpenCore EFI
+  MACOS-SETUP\         18.3 GB    830 files   the 14.9 GB offline macOS payload + all tools
+  repo-critical\        1.3 MB     76 files   09-final-configs, patches-master.plist,
+                                               docs\evidence\, SHA256SUMS.txt, HANDOVER.md,
+                                               AGENTS.md, restore-stick-safe.ps1, safe-baseline\
+  BACKUP-MANIFEST.txt  153 KB               the SHA-256 of every one of those 1088 files
+  RESTORE-RYZEN-STICK.md                       how to put the stick back, both ways
+  verify-backup.py                              the three-gate verifier itself
+
+Two problems were found and fixed during the verification:
+  * a stray $RECYCLE.BIN folder had been copied into the backup - removed, and
+    the backup re-verified clean afterwards;
+  * 8 NullMoth shader-cache files have paths over 260 characters and are
+    invisible to a normal os.path.exists() - the verifier now uses the \\?\
+    long-path prefix, so it sees them.
+
+The WD Elements was disconnected after the verification above. The stick
+itself stays attached to the Lenovo on D: / E:, untouched and still GPU-free.
+
+Verify it again at any time (with the stick still attached):
+
+  python verify-backup.py
+
+It re-hashes the backup, checks it against the manifest, and compares
+everything with the original once more.
