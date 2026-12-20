@@ -4,7 +4,7 @@ try {
     Start-Transcript -Path $log -Force | Out-Null
     & 'C:\Projects\hackintosh-amd\08-offline-installer\make-offline-usb.ps1' `
         -DiskNumber 1 `
-        -PayloadFolder 'C:\Projects\macos-payload-offline' `
+        -PayloadFolder 'C:\Projects\hackintosh-amd\90-local-kit\macos-payload-offline' `
         -KitFolder 'C:\Projects\hackintosh-amd' `
         -Confirm:$false
     $code = $LASTEXITCODE

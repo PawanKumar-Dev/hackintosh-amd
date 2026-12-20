@@ -12,7 +12,6 @@ import os, plistlib, random, shutil, string, subprocess, sys, uuid, zipfile
 
 KIT = r"C:\Projects\hackintosh-amd"
 WORK = r"C:\Projects\hackintosh-amd\_work\thinkpad"
-OUT = r"C:\Projects\hackintosh-amd\..\hackintosh-thinkpad\EFI"
 OUT = r"C:\Projects\hackintosh-amd\90-local-kit\thinkpad-efi"
 SAMPLE = os.path.join(KIT, "01-bootloader", "OpenCore-1.0.8-RELEASE", "Docs", "Sample.plist")
 OCZIP = os.path.join(WORK, "opencore-1.0.8-RELEASE.zip")

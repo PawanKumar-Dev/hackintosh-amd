@@ -5,7 +5,7 @@
  * 
  * Disassembling to symbolic ASL+ operators
  *
- * Disassembly of C:/Projects/ssdtcheck/SSDT-EC/SSDT-EC.aml
+ * Disassembly of C:/Projects/hackintosh-amd/90-local-kit/ssdtcheck/SSDT-EC/SSDT-EC.aml
  *
  * Original Table Header:
  *     Signature        "SSDT"
